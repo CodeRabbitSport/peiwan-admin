@@ -8,6 +8,22 @@ import { flatMultiLevelRoutes, generateRoute } from '@/utils/routerHelper'
 
 const { wsCache } = useCache()
 
+// 后端菜单和浏览器缓存可能仍包含已移除模块，生成路由前统一过滤。
+const removedModulePattern = /^\/?(?:bpm|crm|erp|iot|mall)(?:\/|\?|$)/
+
+function filterRemovedModuleRoutes(routes: AppCustomRouteRecordRaw[]): AppCustomRouteRecordRaw[] {
+  return routes.flatMap((route) => {
+    if (removedModulePattern.test(route.path) || removedModulePattern.test(route.component || '')) {
+      return []
+    }
+    if (route.children?.length) {
+      const children = filterRemovedModuleRoutes(route.children)
+      return children.length ? [{ ...route, children }] : []
+    }
+    return [route]
+  })
+}
+
 export interface PermissionState {
   routers: AppRouteRecordRaw[]
   addRouters: AppRouteRecordRaw[]
@@ -40,7 +56,7 @@ export const usePermissionStore = defineStore('permission', {
         if (roleRouters) {
           res = roleRouters as AppCustomRouteRecordRaw[]
         }
-        const routerMap: AppRouteRecordRaw[] = generateRoute(res)
+        const routerMap: AppRouteRecordRaw[] = generateRoute(filterRemovedModuleRoutes(res))
         // 动态路由，404一定要放到最后面
         // preschooler：vue-router@4以后已支持静态404路由，此处可不再追加
         this.addRouters = routerMap.concat([

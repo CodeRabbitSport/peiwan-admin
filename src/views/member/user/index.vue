@@ -3,7 +3,6 @@ import * as UserApi from '@/api/member/user'
 import { DICT_TYPE } from '@/utils/dict'
 import { dateFormatter } from '@/utils/formatTime'
 import { checkPermi } from '@/utils/permission'
-import { CouponSendForm } from '@/views/mall/promotion/coupon/components'
 import MemberGroupSelect from '@/views/member/group/components/MemberGroupSelect.vue'
 import MemberLevelSelect from '@/views/member/level/components/MemberLevelSelect.vue'
 import MemberTagSelect from '@/views/member/tag/components/MemberTagSelect.vue'
@@ -14,8 +13,6 @@ import UserPointUpdateForm from './components/UserPointUpdateForm.vue'
 import UserForm from './UserForm.vue'
 
 defineOptions({ name: 'MemberUser' })
-
-const message = useMessage() // 消息弹窗
 
 const loading = ref(true) // 列表的加载中
 const total = ref(0) // 列表的总页数
@@ -35,7 +32,6 @@ const queryFormRef = ref() // 搜索的表单
 const updateLevelFormRef = ref() // 修改会员等级表单
 const updatePointFormRef = ref() // 修改会员积分表单
 const UpdateBalanceFormRef = ref() // 修改用户余额表单
-const selectedIds = ref<number[]>([]) // 表格的选中 ID 数组
 
 /** 查询列表 */
 async function getList() {
@@ -72,21 +68,6 @@ function openDetail(id: number) {
 const formRef = ref()
 function openForm(type: string, id?: number) {
   formRef.value.open(type, id)
-}
-
-/** 表格选中事件 */
-function handleSelectionChange(rows: UserApi.UserVO[]) {
-  selectedIds.value = rows.map(row => row.id)
-}
-
-/** 发送优惠券 */
-const couponSendFormRef = ref()
-function openCoupon() {
-  if (selectedIds.value.length === 0) {
-    message.warning('请选择要发送优惠券的用户')
-    return
-  }
-  couponSendFormRef.value.open(selectedIds.value)
 }
 
 /** 操作分发 */
@@ -185,9 +166,6 @@ onMounted(() => {
           <Icon class="mr-[5px]" icon="ep:refresh" />
           重置
         </el-button>
-        <el-button v-hasPermi="['promotion:coupon:send']" @click="openCoupon">
-          发送优惠券
-        </el-button>
       </el-form-item>
     </el-form>
   </ContentWrap>
@@ -199,9 +177,7 @@ onMounted(() => {
       :data="list"
       :show-overflow-tooltip="true"
       :stripe="true"
-      @selection-change="handleSelectionChange"
     >
-      <el-table-column type="selection" width="55" />
       <el-table-column align="center" label="用户编号" prop="id" width="120px" />
       <el-table-column align="center" label="头像" prop="avatar" width="80px">
         <template #default="scope">
@@ -319,6 +295,4 @@ onMounted(() => {
   <UserPointUpdateForm ref="updatePointFormRef" @success="getList" />
   <!-- 修改用户余额弹窗 -->
   <UserBalanceUpdateForm ref="UpdateBalanceFormRef" @success="getList" />
-  <!-- 发送优惠券弹窗 -->
-  <CouponSendForm ref="couponSendFormRef" />
 </template>
