@@ -6,6 +6,7 @@ import request from '@/config/axios'
 export interface UserAuthVerification {
   id: number // 编号
   userId?: number // 用户ID
+  verificationType?: number // 认证来源：0-人工审核，1-旧格式校验，2-小程序阿里云核验
   realName?: string // 真实姓名
   idCardNo?: string // 身份证号码
   frontImageUrl?: string // 身份证正面图片URL

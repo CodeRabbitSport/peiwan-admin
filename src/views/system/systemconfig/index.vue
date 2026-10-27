@@ -7,6 +7,8 @@ import { getTenant } from '@/api/system/tenant'
 import UploadImg from '@/components/UploadFile/src/UploadImg.vue'
 import { getTenantId, getVisitTenantId } from '@/utils/auth'
 
+import AliyunRealNameConfig from './components/AliyunRealNameConfig.vue'
+
 defineOptions({ name: 'SystemConfig' })
 
 const message = useMessage()
@@ -15,6 +17,7 @@ const message = useMessage()
 const KEYS = {
   WITHDRAW_ACCOUNT_CONFIG_ENABLE_WX_FAST_REFUND: 'withdrawAccountConfigEnableWxFastRefund',
   SITE_CONFIG_APPLY_FIGHTER_REAL_NAME: 'siteConfigApplyFighterRealName',
+  SITE_CONFIG_ENABLE_MINI_PROGRAM_REAL_NAME: 'siteConfigEnableMiniProgramRealName',
   SITE_CONFIG_ENABLE_BIND_MOBILE: 'siteConfigEnableBindMobile',
   SITE_HISTORY_ACCEPTORS: 'siteHistoryAcceptors',
   ENABLE_ALGO_CAPTCHA: 'siteConfigEnableAlgoCaptcha',
@@ -26,6 +29,7 @@ const KEYS = {
   CUSTOMER_SERVICE_LINK: 'siteConfigCustomerServiceLink',
   MINI_PROGRAM_CUSTOMER_SERVICE_CORP_ID: 'siteConfigMiniProgramCustomerServiceCorpId',
   MINI_PROGRAM_CUSTOMER_SERVICE_LINK: 'siteConfigMiniProgramCustomerServiceLink',
+  MINI_PROGRAM_APPLY_CUSTOMER_SERVICE_LINK: 'siteConfigMiniProgramApplyCustomerServiceLink',
   // 服务订单配置
   ORDER_VIRTUAL_COUNT: 'serviceOrderConfigVirtualCount',
   // 服务配置
@@ -113,6 +117,7 @@ const formData = reactive<any>({
   commissionRateOnTips: 0,
   withdrawAccountConfigEnableWxFastRefund: false,
   siteConfigApplyFighterRealName: false,
+  siteConfigEnableMiniProgramRealName: false,
   siteConfigEnableBindMobile: false,
   siteHistoryAcceptors: false,
   siteConfigEnableAlgoCaptcha: false,
@@ -162,6 +167,7 @@ const formData = reactive<any>({
   siteConfigCustomerServiceLink: '',
   siteConfigMiniProgramCustomerServiceCorpId: '',
   siteConfigMiniProgramCustomerServiceLink: '',
+  siteConfigMiniProgramApplyCustomerServiceLink: '',
   invitationPoster: '',
   htmlH5Key: '',
   // 订单超时时间
@@ -187,8 +193,8 @@ const configGroups = [
     title: '服务配置',
     description: '订单、身份与站点功能',
     icon: 'ep:setting',
-    count: 10,
-    keywords: '订单超时时间 微信提现 绑定手机号 实名认证 指定陪玩 验证码 订单延迟 客服链接 企业微信 小程序 防红链接',
+    count: 13,
+    keywords: '订单超时时间 微信提现 绑定手机号 实名认证 阿里云 AccessKey Secret 指定陪玩 验证码 订单延迟 客服链接 申请陪玩客服 企业微信 小程序 防红链接',
   },
   {
     key: 'region',
@@ -327,6 +333,9 @@ async function loadAll() {
         case KEYS.SITE_CONFIG_APPLY_FIGHTER_REAL_NAME:
           formData.siteConfigApplyFighterRealName = toBool(item.configValue)
           break
+        case KEYS.SITE_CONFIG_ENABLE_MINI_PROGRAM_REAL_NAME:
+          formData.siteConfigEnableMiniProgramRealName = toBool(item.configValue)
+          break
         case KEYS.SITE_CONFIG_ENABLE_BIND_MOBILE:
           formData.siteConfigEnableBindMobile = toBool(item.configValue)
           break
@@ -464,6 +473,9 @@ async function loadAll() {
           break
         case KEYS.MINI_PROGRAM_CUSTOMER_SERVICE_LINK:
           formData.siteConfigMiniProgramCustomerServiceLink = String(item.configValue || '')
+          break
+        case KEYS.MINI_PROGRAM_APPLY_CUSTOMER_SERVICE_LINK:
+          formData.siteConfigMiniProgramApplyCustomerServiceLink = String(item.configValue || '')
           break
         case KEYS.INVITATION_POSTER:
           formData.invitationPoster = String(item.configValue || '')
@@ -757,6 +769,7 @@ async function handleSave(key: KeyName, type: 'json' | 'number' | 'boolean' | 'p
     const customerServiceTitleMap: Partial<Record<KeyName, string>> = {
       [KEYS.MINI_PROGRAM_CUSTOMER_SERVICE_CORP_ID]: '小程序跳转企业微信客服企业ID',
       [KEYS.MINI_PROGRAM_CUSTOMER_SERVICE_LINK]: '小程序跳转企业微信客服连接',
+      [KEYS.MINI_PROGRAM_APPLY_CUSTOMER_SERVICE_LINK]: '申请陪玩页面小程序专用客服连接',
     }
     const customerServiceTitle = customerServiceTitleMap[key]
     const tencentAttributionTitleMap: Partial<Record<KeyName, string>> = {
@@ -775,6 +788,7 @@ async function handleSave(key: KeyName, type: 'json' | 'number' | 'boolean' | 'p
     const iosVirtualPaymentFeeTitle = key === KEYS.IOS_VIRTUAL_PAYMENT_FEE_RATE
       ? 'iOS 虚拟支付手续费率'
       : ''
+    const isMiniProgramRealName = key === KEYS.SITE_CONFIG_ENABLE_MINI_PROGRAM_REAL_NAME
     const params: any = {
       title: key === KEYS.ORDER_SUBSCRIBE_SUPPORTED
         ? '启用订单订阅通知'
@@ -782,7 +796,9 @@ async function handleSave(key: KeyName, type: 'json' | 'number' | 'boolean' | 'p
           ? '模板编码'
           : isOrderAcceptedGreeting
             ? '接单欢迎语'
-            : copywritingTitle || customerServiceTitle || tencentAttributionTitle || iosVirtualPaymentTitle || iosVirtualPaymentFeeTitle || key,
+            : isMiniProgramRealName
+              ? '开启小程序实名认证'
+              : copywritingTitle || customerServiceTitle || tencentAttributionTitle || iosVirtualPaymentTitle || iosVirtualPaymentFeeTitle || key,
       configKey: key,
       configValue,
     }
@@ -792,6 +808,11 @@ async function handleSave(key: KeyName, type: 'json' | 'number' | 'boolean' | 'p
       params.description = key === KEYS.ORDER_SUBSCRIBE_SUPPORTED
         ? '开启后，用户支付订单时请求微信订阅授权'
         : '订单被接单或开始服务后的微信公众号订阅通知模板'
+    }
+    if (isMiniProgramRealName) {
+      params.configGroupKey = 'siteConfig'
+      params.configGroupName = '站点配置'
+      params.description = '开启后，小程序所有用户须完成实名认证后才能下单，包含商品和陪玩派单'
     }
     if (isOrderAcceptedGreeting) {
       params.configGroupKey = 'notificationConfig'
@@ -806,7 +827,9 @@ async function handleSave(key: KeyName, type: 'json' | 'number' | 'boolean' | 'p
     if (customerServiceTitle) {
       params.configGroupKey = 'siteConfig'
       params.configGroupName = '站点配置'
-      params.description = '微信小程序打开企业微信客服所需配置'
+      params.description = key === KEYS.MINI_PROGRAM_APPLY_CUSTOMER_SERVICE_LINK
+        ? '仅控制小程序申请陪玩页海报按钮，企业 ID 沿用通用小程序企业微信客服配置'
+        : '微信小程序打开企业微信客服所需配置'
     }
     if (tencentAttributionTitle) {
       params.configGroupKey = 'appConfig'
@@ -1024,6 +1047,20 @@ onMounted(() => {
 
                 <div class="config-field config-field--switch">
                   <div class="config-field-label">
+                    <strong>开启小程序实名认证</strong>
+                    <small>所有用户下单前必须完成实名认证，包含商品和陪玩派单</small>
+                  </div>
+                  <el-switch
+                    v-model="formData.siteConfigEnableMiniProgramRealName"
+                    :loading="savingKeys.has(KEYS.SITE_CONFIG_ENABLE_MINI_PROGRAM_REAL_NAME)"
+                    @change="(val: any) => handleSave(KEYS.SITE_CONFIG_ENABLE_MINI_PROGRAM_REAL_NAME, 'boolean', val)"
+                  />
+                </div>
+
+                <AliyunRealNameConfig class="config-field--span-2" />
+
+                <div class="config-field config-field--switch">
+                  <div class="config-field-label">
                     <strong>指定陪玩</strong>
                     <small>允许用户选择历史服务人员</small>
                   </div>
@@ -1091,6 +1128,17 @@ onMounted(() => {
                       @change="(val: any) => handleSave(KEYS.MINI_PROGRAM_CUSTOMER_SERVICE_LINK, 'string', val)"
                     />
                   </div>
+                </div>
+                <div class="config-field">
+                  <div class="config-field-label">
+                    <strong>申请陪玩页面小程序专用客服连接</strong>
+                    <small>只控制申请陪玩海报按钮，企业 ID 沿用上方配置</small>
+                  </div>
+                  <el-input
+                    v-model="formData.siteConfigMiniProgramApplyCustomerServiceLink"
+                    placeholder="请输入申请陪玩页面专用客服连接"
+                    @change="(val: any) => handleSave(KEYS.MINI_PROGRAM_APPLY_CUSTOMER_SERVICE_LINK, 'string', val)"
+                  />
                 </div>
                 <div class="config-field">
                   <div class="config-field-label">

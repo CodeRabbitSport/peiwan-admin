@@ -19,6 +19,7 @@ const queryParams = reactive({
   pageNo: 1,
   pageSize: 10,
   userId: undefined,
+  verificationType: undefined,
   realName: undefined,
   idCardNo: undefined,
   status: undefined,
@@ -146,6 +147,13 @@ onMounted(() => {
 
 <template>
   <ContentWrap>
+    <el-alert
+      title="所有用户的实名记录统一展示。打手沿用原人工审核，小程序下单认证当前采用姓名、身份证格式校验。"
+      type="info"
+      :closable="false"
+      show-icon
+      class="mb-4"
+    />
     <!-- 搜索工作栏 -->
     <el-form
       ref="queryFormRef"
@@ -169,6 +177,13 @@ onMounted(() => {
           clearable
           class="!w-[240px]"
         />
+      </el-form-item>
+      <el-form-item label="认证来源" prop="verificationType">
+        <el-select v-model="queryParams.verificationType" placeholder="全部来源" clearable class="!w-[200px]" @change="handleQuery">
+          <el-option label="人工审核" :value="0" />
+          <el-option label="小程序（旧格式校验）" :value="1" />
+          <el-option label="小程序（阿里云核验）" :value="2" />
+        </el-select>
       </el-form-item>
       <!-- <el-form-item label="身份证号码" label-width="100px" prop="idCardNo">
         <el-input
@@ -256,10 +271,18 @@ onMounted(() => {
       <el-table-column label="用户ID" align="center" prop="userId" />
       <el-table-column label="用户昵称" align="center" prop="userNickName" width="120" />
       <el-table-column label="真实姓名" align="center" prop="realName" />
+      <el-table-column label="认证来源" align="center" prop="verificationType" width="180">
+        <template #default="scope">
+          <el-tag :type="scope.row.verificationType === 2 ? 'success' : scope.row.verificationType === 1 ? 'primary' : 'info'">
+            {{ scope.row.verificationType === 2 ? '小程序（阿里云核验）' : scope.row.verificationType === 1 ? '小程序（旧格式校验）' : '人工审核' }}
+          </el-tag>
+        </template>
+      </el-table-column>
       <el-table-column label="身份证号码" align="center" prop="idCardNo" width="200" />
       <el-table-column label="身份证正面图片" align="center" prop="frontImageUrl">
         <template #default="scope">
-          <el-image :src="scope.row.frontImageUrl" :preview-src-list="[scope.row.frontImageUrl]" fit="cover" preview-teleported />
+          <el-image v-if="scope.row.frontImageUrl" :src="scope.row.frontImageUrl" :preview-src-list="[scope.row.frontImageUrl]" fit="cover" preview-teleported />
+          <span v-else>未上传</span>
         </template>
       </el-table-column>
       <el-table-column label="审核状态" align="center" prop="status" width="160">
@@ -280,7 +303,7 @@ onMounted(() => {
             </template>
             <template v-else>
               <el-tag :type="scope.row.status === 1 ? 'success' : 'danger'">
-                {{ scope.row.status === 1 ? '审核通过' : '审核拒绝' }}
+                {{ scope.row.status === 1 ? (scope.row.verificationType === 2 ? '阿里云核验通过' : scope.row.verificationType === 1 ? '格式校验通过' : '审核通过') : '审核拒绝' }}
               </el-tag>
             </template>
           </div>

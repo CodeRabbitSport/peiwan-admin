@@ -85,6 +85,7 @@ async function getOrderOpHistory(orderId: number) {
   try {
     const data = await OrderOpHistoryApi.getOrderOpHistoryList({
       orderId,
+      orderType: 2,
     })
     orderOpHistoryList.value = data.list || []
   }
@@ -307,7 +308,8 @@ function resetForm() {
                 <el-tag :type="formatOperatorType(scope.row.operatorType || 0).type">
                   {{ formatOperatorType(scope.row.operatorType || 0).text }}
                 </el-tag>
-                <!-- <span v-if="scope.row.operatorName">{{ scope.row.operatorName }}</span> -->
+                <span v-if="scope.row.operatorName">{{ scope.row.operatorName }}</span>
+                <span v-if="scope.row.operatorId">ID: {{ scope.row.operatorId }}</span>
               </div>
             </template>
           </el-table-column>
