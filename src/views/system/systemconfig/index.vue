@@ -18,6 +18,7 @@ const KEYS = {
   WITHDRAW_ACCOUNT_CONFIG_ENABLE_WX_FAST_REFUND: 'withdrawAccountConfigEnableWxFastRefund',
   SITE_CONFIG_APPLY_FIGHTER_REAL_NAME: 'siteConfigApplyFighterRealName',
   SITE_CONFIG_ENABLE_MINI_PROGRAM_REAL_NAME: 'siteConfigEnableMiniProgramRealName',
+  SITE_CONFIG_ENABLE_ALIYUN_REAL_NAME: 'siteConfigEnableAliyunRealName',
   SITE_CONFIG_ENABLE_BIND_MOBILE: 'siteConfigEnableBindMobile',
   SITE_HISTORY_ACCEPTORS: 'siteHistoryAcceptors',
   ENABLE_ALGO_CAPTCHA: 'siteConfigEnableAlgoCaptcha',
@@ -118,6 +119,7 @@ const formData = reactive<any>({
   withdrawAccountConfigEnableWxFastRefund: false,
   siteConfigApplyFighterRealName: false,
   siteConfigEnableMiniProgramRealName: false,
+  siteConfigEnableAliyunRealName: true,
   siteConfigEnableBindMobile: false,
   siteHistoryAcceptors: false,
   siteConfigEnableAlgoCaptcha: false,
@@ -193,7 +195,7 @@ const configGroups = [
     title: '服务配置',
     description: '订单、身份与站点功能',
     icon: 'ep:setting',
-    count: 13,
+    count: 14,
     keywords: '订单超时时间 微信提现 绑定手机号 实名认证 阿里云 AccessKey Secret 指定陪玩 验证码 订单延迟 客服链接 申请陪玩客服 企业微信 小程序 防红链接',
   },
   {
@@ -299,6 +301,7 @@ async function loadAll() {
 
     const data = await SystemConfigApi.getSystemConfigPage()
     configList.value = data || []
+    formData.siteConfigEnableAliyunRealName = true
     const idMap: Record<string, number> = {}
     configList.value.forEach((item: any) => {
       idMap[item.configKey] = item.id
@@ -335,6 +338,9 @@ async function loadAll() {
           break
         case KEYS.SITE_CONFIG_ENABLE_MINI_PROGRAM_REAL_NAME:
           formData.siteConfigEnableMiniProgramRealName = toBool(item.configValue)
+          break
+        case KEYS.SITE_CONFIG_ENABLE_ALIYUN_REAL_NAME:
+          formData.siteConfigEnableAliyunRealName = item.configValue == null ? true : toBool(item.configValue)
           break
         case KEYS.SITE_CONFIG_ENABLE_BIND_MOBILE:
           formData.siteConfigEnableBindMobile = toBool(item.configValue)
@@ -788,7 +794,11 @@ async function handleSave(key: KeyName, type: 'json' | 'number' | 'boolean' | 'p
     const iosVirtualPaymentFeeTitle = key === KEYS.IOS_VIRTUAL_PAYMENT_FEE_RATE
       ? 'iOS 虚拟支付手续费率'
       : ''
-    const isMiniProgramRealName = key === KEYS.SITE_CONFIG_ENABLE_MINI_PROGRAM_REAL_NAME
+    const realNameTitle = key === KEYS.SITE_CONFIG_ENABLE_MINI_PROGRAM_REAL_NAME
+      ? '开启小程序/H5 实名认证'
+      : key === KEYS.SITE_CONFIG_ENABLE_ALIYUN_REAL_NAME
+        ? '开启阿里云实名'
+        : ''
     const params: any = {
       title: key === KEYS.ORDER_SUBSCRIBE_SUPPORTED
         ? '启用订单订阅通知'
@@ -796,9 +806,7 @@ async function handleSave(key: KeyName, type: 'json' | 'number' | 'boolean' | 'p
           ? '模板编码'
           : isOrderAcceptedGreeting
             ? '接单欢迎语'
-            : isMiniProgramRealName
-              ? '开启小程序实名认证'
-              : copywritingTitle || customerServiceTitle || tencentAttributionTitle || iosVirtualPaymentTitle || iosVirtualPaymentFeeTitle || key,
+            : realNameTitle || copywritingTitle || customerServiceTitle || tencentAttributionTitle || iosVirtualPaymentTitle || iosVirtualPaymentFeeTitle || key,
       configKey: key,
       configValue,
     }
@@ -809,10 +817,12 @@ async function handleSave(key: KeyName, type: 'json' | 'number' | 'boolean' | 'p
         ? '开启后，用户支付订单时请求微信订阅授权'
         : '订单被接单或开始服务后的微信公众号订阅通知模板'
     }
-    if (isMiniProgramRealName) {
+    if (realNameTitle) {
       params.configGroupKey = 'siteConfig'
       params.configGroupName = '站点配置'
-      params.description = '开启后，小程序所有用户须完成实名认证后才能下单，包含商品和陪玩派单'
+      params.description = key === KEYS.SITE_CONFIG_ENABLE_ALIYUN_REAL_NAME
+        ? '默认开启阿里云姓名与身份证二要素核验；关闭后仅校验身份证格式、满18周岁和校验位'
+        : '开启后，小程序和 H5 用户须完成实名认证后才能下单，包含商品和陪玩派单'
     }
     if (isOrderAcceptedGreeting) {
       params.configGroupKey = 'notificationConfig'
@@ -1047,13 +1057,25 @@ onMounted(() => {
 
                 <div class="config-field config-field--switch">
                   <div class="config-field-label">
-                    <strong>开启小程序实名认证</strong>
-                    <small>所有用户下单前必须完成实名认证，包含商品和陪玩派单</small>
+                    <strong>开启小程序/H5 实名认证</strong>
+                    <small>开启后，小程序和 H5 用户下单前必须完成实名认证，包含商品和陪玩派单</small>
                   </div>
                   <el-switch
                     v-model="formData.siteConfigEnableMiniProgramRealName"
                     :loading="savingKeys.has(KEYS.SITE_CONFIG_ENABLE_MINI_PROGRAM_REAL_NAME)"
                     @change="(val: any) => handleSave(KEYS.SITE_CONFIG_ENABLE_MINI_PROGRAM_REAL_NAME, 'boolean', val)"
+                  />
+                </div>
+
+                <div class="config-field config-field--switch">
+                  <div class="config-field-label">
+                    <strong>开启阿里云实名</strong>
+                    <small>开启后核验姓名与身份证是否一致；关闭后仅校验身份证格式、满18周岁和校验位</small>
+                  </div>
+                  <el-switch
+                    v-model="formData.siteConfigEnableAliyunRealName"
+                    :loading="savingKeys.has(KEYS.SITE_CONFIG_ENABLE_ALIYUN_REAL_NAME)"
+                    @change="(val: any) => handleSave(KEYS.SITE_CONFIG_ENABLE_ALIYUN_REAL_NAME, 'boolean', val)"
                   />
                 </div>
 

@@ -181,8 +181,8 @@ onMounted(() => {
       <el-form-item label="认证来源" prop="verificationType">
         <el-select v-model="queryParams.verificationType" placeholder="全部来源" clearable class="!w-[200px]" @change="handleQuery">
           <el-option label="人工审核" :value="0" />
-          <el-option label="小程序（旧格式校验）" :value="1" />
-          <el-option label="小程序（阿里云核验）" :value="2" />
+          <el-option label="本地校验" :value="1" />
+          <el-option label="阿里云核验" :value="2" />
         </el-select>
       </el-form-item>
       <!-- <el-form-item label="身份证号码" label-width="100px" prop="idCardNo">
@@ -274,7 +274,7 @@ onMounted(() => {
       <el-table-column label="认证来源" align="center" prop="verificationType" width="180">
         <template #default="scope">
           <el-tag :type="scope.row.verificationType === 2 ? 'success' : scope.row.verificationType === 1 ? 'primary' : 'info'">
-            {{ scope.row.verificationType === 2 ? '小程序（阿里云核验）' : scope.row.verificationType === 1 ? '小程序（旧格式校验）' : '人工审核' }}
+            {{ scope.row.verificationType === 2 ? '阿里云核验' : scope.row.verificationType === 1 ? '本地校验' : '人工审核' }}
           </el-tag>
         </template>
       </el-table-column>
@@ -303,7 +303,7 @@ onMounted(() => {
             </template>
             <template v-else>
               <el-tag :type="scope.row.status === 1 ? 'success' : 'danger'">
-                {{ scope.row.status === 1 ? (scope.row.verificationType === 2 ? '阿里云核验通过' : scope.row.verificationType === 1 ? '格式校验通过' : '审核通过') : '审核拒绝' }}
+                {{ scope.row.status === 1 ? (scope.row.verificationType === 2 ? '阿里云核验通过' : scope.row.verificationType === 1 ? '本地校验通过' : '审核通过') : '审核拒绝' }}
               </el-tag>
             </template>
           </div>
