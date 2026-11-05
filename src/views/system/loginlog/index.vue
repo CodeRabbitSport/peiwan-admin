@@ -1,8 +1,11 @@
 <script lang="ts" setup>
 import * as LoginLogApi from '@/api/system/loginLog'
+import type { SocialClientOption } from '@/api/system/social/client'
+import { getSocialClientSimpleList } from '@/api/system/social/client'
 import { DICT_TYPE } from '@/utils/dict'
 import download from '@/utils/download'
 import { dateFormatter } from '@/utils/formatTime'
+import { terminalLabels } from '@/utils/wechatClient'
 
 import LoginLogDetail from './LoginLogDetail.vue'
 
@@ -13,7 +16,9 @@ const message = useMessage() // 消息弹窗
 const loading = ref(true) // 列表的加载中
 const total = ref(0) // 列表的总页数
 const list = ref([]) // 列表的数据
+const socialClients = ref<SocialClientOption[]>([])
 const queryParams = reactive({
+  socialClientId: undefined as number | undefined,
   pageNo: 1,
   pageSize: 10,
   username: undefined,
@@ -73,6 +78,9 @@ async function handleExport() {
 
 /** 初始化 */
 onMounted(() => {
+  void getSocialClientSimpleList().then((data) => {
+    socialClients.value = data
+  })
   getList()
 })
 </script>
@@ -87,6 +95,11 @@ onMounted(() => {
       :inline="true"
       label-width="68px"
     >
+      <el-form-item label="登录应用" prop="socialClientId">
+        <el-select v-model="queryParams.socialClientId" clearable filterable class="!w-[280px]" placeholder="全部登录应用">
+          <el-option v-for="client in socialClients" :key="client.id" :value="client.id" :label="`${client.name} (${client.clientId})`" />
+        </el-select>
+      </el-form-item>
       <el-form-item label="用户名称" prop="username">
         <el-input
           v-model="queryParams.username"
@@ -141,6 +154,11 @@ onMounted(() => {
       <el-table-column label="操作类型" align="center" prop="logType">
         <template #default="scope">
           <dict-tag :type="DICT_TYPE.SYSTEM_LOGIN_TYPE" :value="scope.row.logType" />
+        </template>
+      </el-table-column>
+      <el-table-column label="本次登录来源" min-width="260">
+        <template #default="scope">
+          {{ terminalLabels[scope.row.terminal] || '历史来源未知' }}<br>{{ scope.row.wechatAppId || '—' }}
         </template>
       </el-table-column>
       <el-table-column label="用户名称" align="center" prop="username" width="180" />

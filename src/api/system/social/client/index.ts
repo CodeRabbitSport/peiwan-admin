@@ -9,6 +9,7 @@ export interface SocialClientVO {
   clientSecret: string
   agentId: string
   status: number
+  isDefault?: boolean
 }
 
 // 查询社交客户端列表
@@ -39,4 +40,10 @@ export async function deleteSocialClient(id: number) {
 // 上传授权文件
 export async function uploadAuthFile(data: { file: File }) {
   return await request.upload({ url: `/system/social-client/upload-txt`, data })
+}
+
+/** Non-secret options; never use the client-detail endpoint for selectors. */
+export type SocialClientOption = Pick<SocialClientVO, 'id' | 'name' | 'socialType' | 'userType' | 'clientId' | 'status' | 'isDefault'>
+export function getSocialClientSimpleList(): Promise<SocialClientOption[]> {
+  return request.get({ url: '/system/social-client/simple-list' })
 }

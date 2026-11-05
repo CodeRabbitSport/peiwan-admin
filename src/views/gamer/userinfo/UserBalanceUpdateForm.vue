@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import { UserInfoApi } from '@/api/gamer/userinfo'
 import { VirtualPaymentApi } from '@/api/gamer/virtualpayment'
+import type { AppVO } from '@/api/pay/app'
+import { getAppList } from '@/api/pay/app'
 import * as WalletApi from '@/api/pay/wallet/balance'
 import { convertToInteger, formatToFraction } from '@/utils'
 
@@ -12,6 +14,10 @@ const message = useMessage()
 const dialogVisible = ref(false)
 const formLoading = ref(false)
 const formRef = ref()
+const apps = ref<AppVO[]>([])
+const virtualAppId = ref<number>()
+const virtualLoading = ref(false)
+let virtualRequest = 0
 const virtualPaymentEnabled = ref(false)
 const virtualBalance = ref<number>()
 const virtualCoinBalance = ref<number>()
@@ -63,35 +69,59 @@ async function open(id?: number) {
     formLoading.value = true
     try {
       const user = await UserInfoApi.getUserInfo(id)
-      const [wallet, enabled] = await Promise.all([
+      const [wallet, appList] = await Promise.all([
         WalletApi.getWallet({ userId: user.id || 0 }),
-        VirtualPaymentApi.isEnabled(),
+        getAppList(),
       ])
       formData.value.id = user.id
       formData.value.nickname = user.nickname
       formData.value.balance = formatToFraction(wallet.balance)
-      virtualPaymentEnabled.value = enabled
-      if (enabled) {
-        virtualWalletUnit.value = await VirtualPaymentApi.getWalletUnit()
-        try {
-          const balance = await VirtualPaymentApi.getUserBalance(user.id || 0)
-          virtualBalance.value = balance.walletBalance
-          virtualCoinBalance.value = balance.coinBalance
-        }
-        catch (error) {
-          virtualBalanceError.value = getErrorMessage(error)
-        }
-      }
+      apps.value = appList.filter(app => app.status === 0 && app.wxMaClientId)
+      const firstApp = [...appList].sort((a, b) => a.id - b.id)[0]
+      virtualAppId.value = apps.value.find(app => app.id === firstApp?.id)?.id
+      await loadVirtualBalance()
     }
     finally {
       formLoading.value = false
     }
   }
 }
+async function loadVirtualBalance() {
+  const request = ++virtualRequest
+  const appId = virtualAppId.value
+  const userId = formData.value.id
+  virtualBalance.value = undefined
+  virtualCoinBalance.value = undefined
+  virtualBalanceError.value = ''
+  virtualPaymentEnabled.value = false
+  formData.value.adjustTarget = 'balance'
+  if (appId == null || userId == null) return
+  virtualLoading.value = true
+  try {
+    const enabled = await VirtualPaymentApi.isEnabled(appId)
+    if (request !== virtualRequest) return
+    virtualPaymentEnabled.value = enabled
+    if (!enabled) return
+    const [unit, balance] = await Promise.all([
+      VirtualPaymentApi.getWalletUnit(appId),
+      VirtualPaymentApi.getUserBalance(userId, appId),
+    ])
+    if (request !== virtualRequest) return
+    virtualWalletUnit.value = unit
+    virtualBalance.value = balance.walletBalance
+    virtualCoinBalance.value = balance.coinBalance
+  }
+  catch (error) {
+    if (request === virtualRequest) virtualBalanceError.value = getErrorMessage(error)
+  }
+  finally {
+    if (request === virtualRequest) virtualLoading.value = false
+  }
+}
 defineExpose({ open })
 
 async function submitForm() {
-  if (!formRef.value) return
+  if (!formRef.value || virtualLoading.value) return
   await formRef.value.validate()
   if (formData.value.changeBalance <= 0) {
     message.error('变动余额不能为零')
@@ -102,7 +132,7 @@ async function submitForm() {
     return
   }
   if (adjustedBalance.value != null && adjustedBalance.value < 0) {
-    message.error(`变动后的${balanceTargetLabel.value}不能小于 0`)
+    message.error(`变动后的${isVirtualAdjustment.value ? `${apps.value.find(app => app.id === virtualAppId.value)?.name} · ` : ''}${balanceTargetLabel.value}不能小于 0`)
     return
   }
   if (formData.value.id == null) return
@@ -119,6 +149,7 @@ async function submitForm() {
     formLoading.value = true
     if (isVirtualAdjustment.value) {
       await VirtualPaymentApi.adjust({
+        payAppId: virtualAppId.value,
         userId: formData.value.id,
         amount,
       })
@@ -150,6 +181,9 @@ function resetForm() {
     changeBalance: 0,
     changeType: 1,
   }
+  ++virtualRequest
+  virtualLoading.value = false
+  virtualAppId.value = undefined
   virtualPaymentEnabled.value = false
   virtualBalance.value = undefined
   virtualCoinBalance.value = undefined
@@ -163,7 +197,7 @@ function resetForm() {
   <Dialog v-model="dialogVisible" title="调整用户余额" width="640px">
     <el-form
       ref="formRef"
-      v-loading="formLoading"
+      v-loading="formLoading || virtualLoading"
       :model="formData"
       :rules="formRules"
       label-width="150px"
@@ -173,6 +207,11 @@ function resetForm() {
       </el-form-item>
       <el-form-item label="用户昵称" prop="nickname">
         <el-input v-model="formData.nickname" class="!w-[280px]" disabled />
+      </el-form-item>
+      <el-form-item label="小程序支付应用">
+        <el-select v-model="virtualAppId" clearable filterable placeholder="选择应用查看微信虚拟余额" @change="loadVirtualBalance">
+          <el-option v-for="app in apps" :key="app.id" :value="app.id" :label="`${app.name} (${app.appKey})`" />
+        </el-select>
       </el-form-item>
       <el-form-item v-if="virtualPaymentEnabled" label="调整类型" prop="adjustTarget">
         <el-radio-group v-model="formData.adjustTarget">
@@ -229,7 +268,7 @@ function resetForm() {
       />
     </el-form>
     <template #footer>
-      <el-button type="primary" :loading="formLoading" @click="submitForm">
+      <el-button type="primary" :loading="formLoading || virtualLoading" @click="submitForm">
         确 定
       </el-button>
       <el-button :disabled="formLoading" @click="dialogVisible = false">

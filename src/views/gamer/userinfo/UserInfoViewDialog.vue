@@ -2,6 +2,8 @@
 import type { UserInfo } from '@/api/gamer/userinfo'
 import { UserInfoApi } from '@/api/gamer/userinfo'
 import { fenToYuan } from '@/utils'
+import { registrationSource } from '@/utils/wechatClient'
+
 import UserIncomeExpenseDetail from '../userincomeexpensedetail/index.vue'
 import UserMoment from '../usermoment/index.vue'
 import UserMomentBrowse from '../usermomentbrowse/index.vue'
@@ -25,13 +27,14 @@ async function open(userId: number) {
   dialogVisible.value = true
   loading.value = true
   try {
-    const data = await UserInfoApi.getUserInfoPage({ 
+    const data = await UserInfoApi.getUserInfoPage({
       pageNo: 1,
       pageSize: 1,
-      id: userId 
+      id: userId,
     })
     list.value = data.list
-  } finally {
+  }
+  finally {
     loading.value = false
   }
 }
@@ -40,10 +43,10 @@ async function handleToggleUserStatus(row: any) {
   try {
     await UserInfoApi.toggleUserStatus({ userId: row.id })
     // 重新加载当前用户数据
-    const data = await UserInfoApi.getUserInfoPage({ 
+    const data = await UserInfoApi.getUserInfoPage({
       pageNo: 1,
       pageSize: 1,
-      id: row.id 
+      id: row.id,
     })
     list.value = data.list
     message.success('状态已更新')
@@ -89,10 +92,10 @@ const formRef = ref()
 async function refreshData() {
   if (list.value.length > 0) {
     const userId = list.value[0].id
-    const data = await UserInfoApi.getUserInfoPage({ 
+    const data = await UserInfoApi.getUserInfoPage({
       pageNo: 1,
       pageSize: 1,
-      id: userId 
+      id: userId,
     })
     list.value = data.list
   }
@@ -118,6 +121,11 @@ defineExpose({ open })
         <el-table-column label="用户ID" align="center" prop="id" />
         <el-table-column label="手机号" align="center" prop="mobile" width="120" />
         <el-table-column label="用户昵称" align="center" prop="nickname" width="120" />
+        <el-table-column label="首次注册来源" min-width="240">
+          <template #default="scope">
+            {{ registrationSource(scope.row) }}
+          </template>
+        </el-table-column>
         <el-table-column label="用户头像" align="center" prop="avatar">
           <template #default="scope">
             <el-image
@@ -203,7 +211,7 @@ defineExpose({ open })
                 >
                   查看下级用户
                 </el-menu-item>
-                
+
                 <el-menu-item
                   v-hasPermi="['pay:wallet:update-balance']"
                   index="balance"

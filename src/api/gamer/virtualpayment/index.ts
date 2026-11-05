@@ -1,6 +1,9 @@
 import request from '@/config/axios'
 
 export interface VirtualPaymentRecord {
+  payAppId?: number
+  payChannelId?: number
+  socialClientId?: number
   id?: number
   userId?: number
   openid?: string
@@ -78,6 +81,7 @@ export interface VirtualPaymentOperationLog {
 }
 
 export interface VirtualPaymentPresentReqVO {
+  payAppId?: number
   userId: number
   amount: number
   remark?: string
@@ -93,6 +97,7 @@ export interface VirtualPaymentBalance {
 }
 
 export interface VirtualPaymentAdjustReqVO {
+  payAppId?: number
   userId: number
   amount: number
   remark?: string
@@ -106,23 +111,24 @@ export interface VirtualPaymentRefundReqVO {
 }
 
 export interface VirtualPaymentDownloadBillReqVO {
+  payAppId?: number
   beginDate: string
   endDate: string
 }
 
 export const VirtualPaymentApi = {
-  isEnabled: async () => {
-    return await request.get<boolean>({ url: '/gamer/virtual-payment/enabled' })
+  isEnabled: async (payAppId?: number) => {
+    return await request.get<boolean>({ url: '/gamer/virtual-payment/enabled', params: { payAppId } })
   },
 
-  getWalletUnit: async () => {
-    return await request.get<number>({ url: '/gamer/virtual-payment/wallet-unit' })
+  getWalletUnit: async (payAppId?: number) => {
+    return await request.get<number>({ url: '/gamer/virtual-payment/wallet-unit', params: { payAppId } })
   },
 
-  getUserBalance: async (userId: number) => {
+  getUserBalance: async (userId: number, payAppId?: number) => {
     return await request.get<VirtualPaymentBalance>({
       url: '/gamer/virtual-payment/user-balance',
-      params: { userId },
+      params: { userId, payAppId },
     })
   },
 

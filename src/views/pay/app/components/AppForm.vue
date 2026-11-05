@@ -1,5 +1,6 @@
 <script lang="ts" setup>
 import * as AppApi from '@/api/pay/app'
+import * as SocialClientApi from '@/api/system/social/client'
 import { CommonStatusEnum } from '@/utils/constants'
 import { DICT_TYPE, getIntDictOptions } from '@/utils/dict'
 
@@ -8,29 +9,31 @@ defineOptions({ name: 'PayAppForm' })
 // 提供 open 方法，用于打开弹窗
 
 /** 提交表单 */
-const emit = defineEmits(['success']); const { t } = useI18n() // 国际化
+const emit = defineEmits(['success'])
+const { t } = useI18n() // 国际化
 const message = useMessage() // 消息弹窗
 
 const dialogVisible = ref(false) // 弹窗的是否展示
 const dialogTitle = ref('') // 弹窗的标题
 const formLoading = ref(false) // 表单的加载中：1）修改时的数据加载；2）提交的按钮禁用
 const formType = ref('') // 表单的类型：create - 新增；update - 修改
-const formData = ref({
+const clientOptions = ref<SocialClientApi.SocialClientOption[]>([])
+const mpOptions = computed(() => clientOptions.value.filter(client => client.socialType === 31))
+const maOptions = computed(() => clientOptions.value.filter(client => client.socialType === 34))
+const formData = ref<Partial<AppApi.AppVO>>({
   id: undefined,
-  name: 'MPay',
-  appKey: 'MPay',
+  name: '',
+  appKey: '',
   status: CommonStatusEnum.ENABLE,
   remark: undefined,
-  orderNotifyUrl: "http://localhost/admin-api/pay/notify/order",
-  refundNotifyUrl: "http:///localhost/admin-api/pay/notify/refund",
+  orderNotifyUrl: undefined,
+  refundNotifyUrl: undefined,
   transferNotifyUrl: undefined,
 })
 const formRules = reactive({
   name: [{ required: true, message: '应用名不能为空', trigger: 'blur' }],
   appKey: [{ required: true, message: '应用标识不能为空', trigger: 'blur' }],
   status: [{ required: true, message: '开启状态不能为空', trigger: 'blur' }],
-  orderNotifyUrl: [{ required: true, message: '支付结果的回调地址不能为空', trigger: 'blur' }],
-  refundNotifyUrl: [{ required: true, message: '退款结果的回调地址不能为空', trigger: 'blur' }],
 })
 const formRef = ref() // 表单 Ref
 
@@ -40,15 +43,17 @@ async function open(type: string, id?: number) {
   dialogTitle.value = t(`action.${type}`)
   formType.value = type
   resetForm()
-  // 修改时，设置数据
-  if (id) {
-    formLoading.value = true
-    try {
-      formData.value = await AppApi.getApp(id)
-    }
-    finally {
-      formLoading.value = false
-    }
+  formLoading.value = true
+  try {
+    const [clients, app] = await Promise.all([
+      SocialClientApi.getSocialClientSimpleList(),
+      id ? AppApi.getApp(id) : AppApi.getDefaultNotifyConfig(),
+    ])
+    clientOptions.value = clients
+    formData.value = { ...formData.value, ...app }
+  }
+  finally {
+    formLoading.value = false
   }
 }
 defineExpose({ open }) // 定义 success 事件，用于操作成功后的回调
@@ -60,11 +65,16 @@ async function submitForm() {
   // 提交请求
   formLoading.value = true
   try {
-    const data = formData.value as unknown as AppApi.AppVO
-    data.appKey = 'MPay'
-    data.name = 'MPay'
-    data.orderNotifyUrl = "http://localhost/admin-api/pay/notify/order"
-    data.refundNotifyUrl = "http:///localhost/admin-api/pay/notify/refund"
+    const data: AppApi.AppSaveReqVO = {
+      id: formData.value.id,
+      name: formData.value.name!,
+      appKey: formData.value.appKey!,
+      status: formData.value.status!,
+      remark: formData.value.remark,
+      wxMpClientId: formData.value.wxMpClientId || null,
+      wxMaClientId: formData.value.wxMaClientId || null,
+      updateWechatBindings: true,
+    }
     if (formType.value === 'create') {
       await AppApi.createApp(data)
       message.success(t('common.createSuccess'))
@@ -86,13 +96,13 @@ async function submitForm() {
 function resetForm() {
   formData.value = {
     id: undefined,
-    name: 'MPay',
+    name: '',
     status: CommonStatusEnum.ENABLE,
     remark: undefined,
-    orderNotifyUrl: "http://localhost/admin-api/pay/notify/order",
-    refundNotifyUrl: "http:///localhost/admin-api/pay/notify/refund",
+    orderNotifyUrl: undefined,
+    refundNotifyUrl: undefined,
     transferNotifyUrl: undefined,
-    appKey: 'MPay',
+    appKey: '',
   }
   formRef.value?.resetFields()
 }
@@ -108,10 +118,26 @@ function resetForm() {
       label-width="160px"
     >
       <el-form-item label="应用名" prop="name">
-        <el-input v-model="formData.name" readonly disabled placeholder="请输入应用名" />
+        <el-input v-model="formData.name" placeholder="请输入应用名" />
       </el-form-item>
       <el-form-item label="应用标识" prop="appKey">
-        <el-input v-model="formData.appKey" readonly disabled placeholder="请输入应用标识" />
+        <el-input v-model="formData.appKey" placeholder="请输入应用标识" />
+      </el-form-item>
+      <el-form-item label="关联公众号" prop="wxMpClientId">
+        <el-select v-model="formData.wxMpClientId" clearable filterable placeholder="请选择对应公众号" class="w-full">
+          <el-option
+            v-for="client in mpOptions" :key="client.id" :value="client.id"
+            :label="`${client.name}（${client.clientId}）${client.status === 1 ? ' · 已停用' : ''}`"
+          />
+        </el-select>
+      </el-form-item>
+      <el-form-item label="关联小程序" prop="wxMaClientId">
+        <el-select v-model="formData.wxMaClientId" clearable filterable placeholder="请选择对应小程序" class="w-full">
+          <el-option
+            v-for="client in maOptions" :key="client.id" :value="client.id"
+            :label="`${client.name}（${client.clientId}）${client.status === 1 ? ' · 已停用' : ''}`"
+          />
+        </el-select>
       </el-form-item>
       <el-form-item label="开启状态" prop="status">
         <el-radio-group v-model="formData.status">
@@ -125,10 +151,10 @@ function resetForm() {
         </el-radio-group>
       </el-form-item>
       <el-form-item label="支付结果的回调地址" prop="orderNotifyUrl">
-        <el-input v-model="formData.orderNotifyUrl" readonly disabled placeholder="请输入支付结果的回调地址" />
+        <el-input :model-value="formData.orderNotifyUrl" readonly />
       </el-form-item>
-      <el-form-item label="退款结果的回调地址"  prop="refundNotifyUrl">
-        <el-input v-model="formData.refundNotifyUrl" readonly disabled placeholder="请输入退款结果的回调地址" />
+      <el-form-item label="退款结果的回调地址" prop="refundNotifyUrl">
+        <el-input :model-value="formData.refundNotifyUrl" readonly />
       </el-form-item>
       <!-- <el-form-item label="转账结果的回调地址" prop="transferNotifyUrl">
         <el-input v-model="formData.transferNotifyUrl" placeholder="请输入转账结果的回调地址" />

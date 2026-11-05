@@ -9,7 +9,8 @@ import { DICT_TYPE, getIntDictOptions } from '@/utils/dict'
 // 消息弹窗
 
 /** 提交表单 */
-const emit = defineEmits(['success']); const { t } = useI18n() // 国际化
+const emit = defineEmits(['success'])
+const { t } = useI18n() // 国际化
 const message = useMessage() // 定义 success 事件，用于操作成功后的回调
 
 const dialogVisible = ref(false) // 弹窗的是否展示
@@ -25,6 +26,7 @@ const formData = ref({
   clientSecret: undefined,
   agentId: undefined,
   status: 0,
+  isDefault: false,
 })
 
 // 授权文件上传相关
@@ -53,6 +55,7 @@ function resetForm() {
     clientSecret: undefined,
     agentId: undefined,
     status: 0,
+    isDefault: false,
   }
   formRef.value?.resetFields()
   // 重置文件上传
@@ -169,6 +172,12 @@ async function submitForm() {
       :rules="formRules"
       label-width="120px"
     >
+      <el-form-item label="默认客户端">
+        <el-tag :type="formData.isDefault ? 'success' : 'info'">
+          {{ formData.isDefault ? '原默认应用' : '独立应用' }}
+        </el-tag>
+        <span class="ml-2 text-xs text-gray-500">新增应用不会替换原默认配置</span>
+      </el-form-item>
       <el-form-item label="应用名" prop="name">
         <el-input v-model="formData.name" placeholder="请输入应用名" />
       </el-form-item>
