@@ -2,10 +2,6 @@ import request from '@/config/axios'
 
 /** 用户信息信息 */
 export interface UserInfo {
-  registerTerminal?: number
-  registerSocialClientId?: number
-  registerSocialType?: number
-  registerAppId?: string
   id: number // 用户ID
   openid: string // 小程序openid
   mpOpenid: string // 公众号微信openid

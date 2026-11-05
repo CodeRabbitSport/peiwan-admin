@@ -168,13 +168,6 @@ onMounted(() => {
   <!-- 列表 -->
   <ContentWrap>
     <el-table v-loading="loading" :data="list" :show-overflow-tooltip="true" :stripe="true">
-      <el-table-column label="默认配置" align="center" width="110">
-        <template #default="{ row }">
-          <el-tag :type="row.isDefault ? 'success' : 'info'">
-            {{ row.isDefault ? '默认' : '独立应用' }}
-          </el-tag>
-        </template>
-      </el-table-column>
       <el-table-column align="center" label="编号" prop="id" />
       <el-table-column align="center" label="应用名" prop="name" />
       <el-table-column align="center" label="社交平台" prop="socialType">

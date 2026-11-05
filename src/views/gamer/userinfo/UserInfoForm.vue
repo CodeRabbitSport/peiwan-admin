@@ -1,7 +1,6 @@
 <script setup lang="ts">
 import type { UserInfo } from '@/api/gamer/userinfo'
 import { UserInfoApi } from '@/api/gamer/userinfo'
-import { registrationSource } from '@/utils/wechatClient'
 
 /** 用户信息 表单 */
 defineOptions({ name: 'UserInfoForm' })
@@ -36,7 +35,6 @@ const formData = ref({
 })
 const formRules = reactive({
 })
-const source = ref('')
 const formRef = ref() // 表单 Ref
 
 /** 打开弹窗 */
@@ -45,14 +43,11 @@ async function open(type: string, id?: number) {
   dialogTitle.value = t(`action.${type}`)
   formType.value = type
   resetForm()
-  source.value = ''
   // 修改时，设置数据
   if (id) {
     formLoading.value = true
     try {
-      const user = await UserInfoApi.getUserInfo(id)
-      formData.value = user
-      source.value = registrationSource(user)
+      formData.value = await UserInfoApi.getUserInfo(id)
     }
     finally {
       formLoading.value = false
@@ -116,9 +111,6 @@ function resetForm() {
       :rules="formRules"
       label-width="100px"
     >
-      <el-form-item v-if="source" label="首次注册来源">
-        <span>{{ source }}</span>
-      </el-form-item>
       <el-form-item label="手机号" prop="mobile">
         <el-input v-model="formData.mobile" readonly placeholder="请输入手机号" />
       </el-form-item>

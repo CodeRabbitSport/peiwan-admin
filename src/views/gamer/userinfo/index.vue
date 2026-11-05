@@ -1,22 +1,17 @@
 <script setup lang="ts">
 import type { UserInfo } from '@/api/gamer/userinfo'
 import { UserInfoApi } from '@/api/gamer/userinfo'
-import type { SocialClientOption } from '@/api/system/social/client'
-import { getSocialClientSimpleList } from '@/api/system/social/client'
 import { fenToYuan } from '@/utils'
-import download from '@/utils/download'
 import { formatDate } from '@/utils/formatTime'
 import { checkPermi } from '@/utils/permission'
-import { registrationSource, terminalLabels } from '@/utils/wechatClient'
-
 import GamerExperienceRecord from '../experiencerecord/index.vue'
 import UserIncomeExpenseDetail from '../userincomeexpensedetail/index.vue'
 import UserMoment from '../usermoment/index.vue'
 import UserMomentBrowse from '../usermomentbrowse/index.vue'
 import UserMomentComment from '../usermomentcomment/index.vue'
 import UserMomentLike from '../usermomentlike/index.vue'
-import UserBalanceUpdateForm from './UserBalanceUpdateForm.vue'
 import UserDepositBalanceUpdateForm from './UserDepositBalanceUpdateForm.vue'
+import UserBalanceUpdateForm from './UserBalanceUpdateForm.vue'
 import UserExperienceUpdateForm from './UserExperienceUpdateForm.vue'
 import UserStatDialog from './UserStatDialog.vue'
 
@@ -29,11 +24,8 @@ const { t } = useI18n() // 国际化
 const loading = ref(true) // 列表的加载中
 const list = ref<UserInfo[]>([]) // 列表的数据
 const total = ref(0) // 列表的总页数
-const userType = ref<number>() // 用户类型：1-打手，2-陪玩
-const socialClients = ref<SocialClientOption[]>([])
+const userType = ref(undefined) // 用户类型：1-打手，2-陪玩
 const queryParams = reactive({
-  registerSocialClientId: undefined as number | undefined,
-  registerTerminal: undefined as number | undefined,
   pageNo: 1,
   pageSize: 10,
   depositBalanceGt: undefined,
@@ -59,7 +51,6 @@ const queryParams = reactive({
   sortField: undefined as string | undefined,
   sortOrder: undefined as 'asc' | 'desc' | undefined,
 })
-const exportLoading = ref(false)
 const queryFormRef = ref() // 搜索的表单
 const UpdateBalanceFormRef = ref() // 修改用户余额表单
 const updateDepositBalanceFormRef = ref() // 修改用户保证金表单
@@ -116,12 +107,10 @@ async function getList() {
     const data = userType.value
       ? await UserInfoApi.getUserInfoPageByLevel({
           ...queryParams,
-          categoryType: userType.value,
           depositBalanceGt: queryParams.depositBalanceGt ? Number(queryParams.depositBalanceGt) * 100 : undefined,
         })
       : await UserInfoApi.getUserInfoPage({
           ...queryParams,
-          categoryType: userType.value,
           depositBalanceGt: queryParams.depositBalanceGt ? Number(queryParams.depositBalanceGt) * 100 : undefined,
         })
     list.value = data.list
@@ -140,7 +129,6 @@ function handleQuery() {
 
 /** 重置按钮操作 */
 function resetQuery() {
-  userType.value = undefined
   queryFormRef.value.resetFields()
   handleQuery()
 }
@@ -209,26 +197,8 @@ async function handleDelete(id: number) {
   catch { }
 }
 
-async function handleExport() {
-  try {
-    await message.exportConfirm()
-    exportLoading.value = true
-    const data = await UserInfoApi.exportUserInfo({
-      ...queryParams,
-      categoryType: userType.value,
-      depositBalanceGt: queryParams.depositBalanceGt ? Number(queryParams.depositBalanceGt) * 100 : undefined,
-    })
-    download.excel(data, '会员及首次注册来源.xls')
-  }
-  catch {}
-  finally { exportLoading.value = false }
-}
-
 /** 初始化 */
 onMounted(() => {
-  void getSocialClientSimpleList().then((data) => {
-    socialClients.value = data
-  })
   getList()
 })
 </script>
@@ -243,16 +213,6 @@ onMounted(() => {
       :inline="true"
       label-width="68px"
     >
-      <el-form-item label="注册应用" prop="registerSocialClientId">
-        <el-select v-model="queryParams.registerSocialClientId" clearable filterable class="!w-[280px]" placeholder="全部注册应用">
-          <el-option v-for="client in socialClients" :key="client.id" :value="client.id" :label="`${client.name} (${client.clientId})`" />
-        </el-select>
-      </el-form-item>
-      <el-form-item label="注册终端" prop="registerTerminal">
-        <el-select v-model="queryParams.registerTerminal" clearable class="!w-[180px]" placeholder="全部终端">
-          <el-option v-for="(label, value) in terminalLabels" :key="value" :value="Number(value)" :label="label" />
-        </el-select>
-      </el-form-item>
       <el-form-item label="用户ID" prop="id">
         <el-input
           v-model="queryParams.id"
@@ -306,9 +266,6 @@ onMounted(() => {
         <el-button @click="resetQuery">
           <Icon icon="ep:refresh" class="mr-[5px]" /> 重置
         </el-button>
-        <el-button v-hasPermi="['gamer:user-info:export']" :loading="exportLoading" @click="handleExport">
-          <Icon icon="ep:download" class="mr-[5px]" /> 导出
-        </el-button>
       </el-form-item>
     </el-form>
   </ContentWrap>
@@ -324,11 +281,6 @@ onMounted(() => {
       @sort-change="handleSortChange"
     >
       <el-table-column label="ID" align="center" prop="id" width="90" />
-      <el-table-column label="首次注册来源" min-width="260">
-        <template #default="scope">
-          {{ registrationSource(scope.row) }}
-        </template>
-      </el-table-column>
       <el-table-column label="用户信息" min-width="250">
         <template #default="scope">
           <div class="user-info-cell">

@@ -3,8 +3,6 @@ import type { FormInstance } from 'element-plus'
 
 import type { VirtualPaymentOperation, VirtualPaymentRecord } from '@/api/gamer/virtualpayment'
 import { VirtualPaymentApi } from '@/api/gamer/virtualpayment'
-import type { AppVO } from '@/api/pay/app'
-import { getAppList } from '@/api/pay/app'
 import download from '@/utils/download'
 import { downloadByUrl } from '@/utils/filt'
 import { formatDate } from '@/utils/formatTime'
@@ -31,13 +29,7 @@ const queryRef = ref<FormInstance>()
 const detailRef = ref<InstanceType<typeof VirtualPaymentDetail>>()
 const scope = ref('all')
 const exportLoading = ref(false)
-const apps = ref<AppVO[]>([])
-const virtualApps = computed(() => apps.value.filter(app => app.wxMaClientId && app.status === 0))
-function appLabel(id?: number) {
-  return apps.value.find(app => app.id === id)?.name || (id ? `应用 #${id}` : '历史归属未知')
-}
 const query = reactive({
-  payAppId: undefined as number | undefined,
   pageNo: 1,
   pageSize: 10,
   userId: undefined as number | undefined,
@@ -179,9 +171,8 @@ async function submitAction() {
 const presentDialog = ref(false)
 const presentLoading = ref(false)
 const presentRef = ref<FormInstance>()
-const presentForm = reactive({ payAppId: undefined as number | undefined, userId: undefined as number | undefined, amount: 1, remark: '' })
+const presentForm = reactive({ userId: undefined as number | undefined, amount: 1, remark: '' })
 const presentRules = {
-  payAppId: [{ required: true, message: '请选择小程序支付应用', trigger: 'change' }],
   userId: [{ required: true, message: '请填写用户编号', trigger: 'blur' }],
   amount: [
     {
@@ -206,7 +197,6 @@ async function present() {
   presentLoading.value = true
   try {
     const id = await VirtualPaymentApi.present({
-      payAppId: presentForm.payAppId,
       userId: presentForm.userId,
       amount: Math.round(presentForm.amount * 100),
       remark: presentForm.remark,
@@ -222,7 +212,7 @@ async function present() {
 const billDialog = ref(false)
 const billLoading = ref(false)
 const billRef = ref<FormInstance>()
-const bill = reactive({ payAppId: undefined as number | undefined, beginDate: '', endDate: '' })
+const bill = reactive({ beginDate: '', endDate: '' })
 async function downloadBill() {
   if (!(await billRef.value?.validate().catch(() => false))) return
   if (bill.beginDate > bill.endDate) {
@@ -243,15 +233,7 @@ async function downloadBill() {
     billLoading.value = false
   }
 }
-onMounted(() => {
-  getList()
-  void getAppList().then((data) => {
-    apps.value = [...data].sort((a, b) => a.id - b.id)
-    const firstApp = virtualApps.value.find(app => app.id === apps.value[0]?.id)
-    presentForm.payAppId = firstApp?.id
-    bill.payAppId = firstApp?.id
-  })
-})
+onMounted(getList)
 </script>
 
 <template>
@@ -283,11 +265,6 @@ onMounted(() => {
       </el-button>
     </div>
     <el-form ref="queryRef" :model="query" :inline="true" label-width="90px" class="-mb-15px">
-      <el-form-item label="支付应用" prop="payAppId">
-        <el-select v-model="query.payAppId" clearable filterable class="!w-240px" placeholder="全部支付应用">
-          <el-option v-for="app in apps" :key="app.id" :value="app.id" :label="`${app.name} (${app.appKey})`" />
-        </el-select>
-      </el-form-item>
       <el-form-item label="支付平台" prop="platform">
         <el-select v-model="query.platform" clearable placeholder="全部平台" class="!w-200px">
           <el-option label="安卓" value="ANDROID" /><el-option label="iOS" value="IOS" /><el-option
@@ -411,11 +388,6 @@ onMounted(() => {
   </ContentWrap>
   <ContentWrap>
     <el-table v-loading="loading" :data="list" border row-key="id">
-      <el-table-column label="支付应用" min-width="170">
-        <template #default="application">
-          {{ appLabel(application.row.payAppId) }}
-        </template>
-      </el-table-column>
       <el-table-column label="流水 / 用户" min-width="255">
         <template #default="{ row }">
           <div class="font-medium">
@@ -664,11 +636,6 @@ onMounted(() => {
   </Dialog>
   <Dialog v-model="presentDialog" title="赠送代币" width="520px">
     <el-form ref="presentRef" :model="presentForm" :rules="presentRules" label-width="100px">
-      <el-form-item label="支付应用" prop="payAppId" :rules="[{ required: true, message: '请选择小程序支付应用' }]">
-        <el-select v-model="presentForm.payAppId" filterable placeholder="请选择小程序支付应用">
-          <el-option v-for="app in virtualApps" :key="app.id" :value="app.id" :label="`${app.name} (${app.appKey})`" />
-        </el-select>
-      </el-form-item>
       <el-form-item label="用户编号" prop="userId">
         <el-input-number v-model="presentForm.userId" :min="1" />
       </el-form-item><el-form-item label="赠送金额" prop="amount">
@@ -692,11 +659,6 @@ onMounted(() => {
   </Dialog>
   <Dialog v-model="billDialog" title="下载微信虚拟支付账单" width="520px">
     <el-form ref="billRef" :model="bill" label-width="100px">
-      <el-form-item label="支付应用" prop="payAppId" :rules="[{ required: true, message: '请选择小程序支付应用' }]">
-        <el-select v-model="bill.payAppId" filterable placeholder="请选择小程序支付应用">
-          <el-option v-for="app in virtualApps" :key="app.id" :value="app.id" :label="`${app.name} (${app.appKey})`" />
-        </el-select>
-      </el-form-item>
       <el-form-item
         label="开始日期"
         prop="beginDate"
