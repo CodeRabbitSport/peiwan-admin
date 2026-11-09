@@ -6,11 +6,16 @@ import { OrderConversationApi } from '@/api/gamer/orderconversation'
 import { ProductApi } from '@/api/gamer/product'
 import type { ServiceOrder } from '@/api/gamer/serviceorder'
 import { acceptOrder, ServiceOrder_auditOrderComplete, ServiceOrder_cancelAcceptOrder, ServiceOrder_updateOrderRefunded, ServiceOrderApi, transferOrder } from '@/api/gamer/serviceorder'
+import type { LinkedOrderChatMessage, LinkedTenant } from '@/api/gamer/tenantOrder'
+import { getEffectiveTenants, getLinkedOrderChat } from '@/api/gamer/tenantOrder'
 import PaginationSelect from '@/components/PaginationSelect/index.vue'
 import ResponsiveFold from '@/components/ResponsiveFold/index.vue'
 import UserSelectInput from '@/components/UserSelectInput/index.vue'
 import UserInfoPickerDialog from '@/components/UserSelectInput/UserInfoPickerDialog.vue'
+import UserMultiSelectInput from '@/components/UserSelectInput/UserMultiSelectInput.vue'
+import { hasPermission as hasOrderPermission } from '@/directives/permission/hasPermi'
 import { fenToYuan } from '@/utils'
+import { getTenantId } from '@/utils/auth'
 import { isPhone } from '@/utils/device'
 import download from '@/utils/download'
 import { formatDate } from '@/utils/formatTime'
@@ -27,10 +32,43 @@ defineOptions({ name: 'ServiceOrder' })
 const message = useMessage() // 消息弹窗
 const { t } = useI18n() // 国际化
 
+const relatedTenants = ref<LinkedTenant[]>([])
+const homeTenantId = Number(getTenantId())
+const readonlyOrder = ref<ServiceOrder>()
+const canViewLinkedChat = computed(() => readonlyOrder.value?.acceptorList?.some(a => a.acceptorTenantId === homeTenantId))
+const readonlyChat = ref<LinkedOrderChatMessage[]>([])
+const chatLoading = shallowRef(false)
+const chatPage = shallowRef(1)
+const chatTotal = shallowRef(0)
+const chatVisible = shallowRef(false)
+async function loadLinkedChat() {
+  if (!readonlyOrder.value) return
+  chatLoading.value = true
+  try {
+    const data = await getLinkedOrderChat(readonlyOrder.value.id, chatPage.value)
+    readonlyChat.value = data.list
+    chatTotal.value = data.total
+  }
+  finally { chatLoading.value = false }
+}
+async function showLinkedChat(row?: ServiceOrder) {
+  if (row) readonlyOrder.value = row
+  chatPage.value = 1
+  chatVisible.value = true
+  await loadLinkedChat()
+}
+const readonlyVisible = shallowRef(false)
+function showReadonlyOrder(row: ServiceOrder) {
+  readonlyOrder.value = row
+  readonlyVisible.value = true
+}
+
 const loading = ref(true) // 列表的加载中
 const list = ref<ServiceOrder[]>([]) // 列表的数据
 const total = ref(0) // 列表的总页数
 const queryParams = reactive<any>({
+  tenantScope: 'all',
+  orderTenantId: undefined,
   pageNo: 1,
   pageSize: 10,
   orderNo: undefined,
@@ -380,6 +418,9 @@ function getAcceptorShareAmount(row: any, index: number) {
 
 /** 初始化 */
 onMounted(() => {
+  getEffectiveTenants().then((data) => {
+    relatedTenants.value = data
+  })
   getList()
 })
 
@@ -527,7 +568,12 @@ async function handleAuditOrderComplete(row: any) {
 // 会话记录弹窗
 const recordDialogVisible = ref(false)
 const recordConversationId = ref<number | undefined>()
-async function openOrderConversationByOrderId(orderId: number) {
+async function openOrderConversationByOrderId(row: ServiceOrder) {
+  if (row.relatedOrder) {
+    await showLinkedChat(row)
+    return
+  }
+  const orderId = row.id
   try {
     const data: any = await OrderConversationApi.getOrderConversationPage({
       pageNo: 1,
@@ -557,6 +603,16 @@ async function openOrderConversationByOrderId(orderId: number) {
       label-width="68px"
     >
       <ResponsiveFold>
+        <el-form-item label="订单范围" prop="tenantScope">
+          <el-select v-model="queryParams.tenantScope" class="!w-[240px]" @change="queryParams.orderTenantId = undefined; handleQuery()">
+            <el-option label="本站" value="local" /><el-option label="关联的租户" value="related" /><el-option label="本站及关联" value="all" />
+          </el-select>
+        </el-form-item>
+        <el-form-item v-if="queryParams.tenantScope !== 'local'" label="来源租户" prop="orderTenantId">
+          <el-select v-model="queryParams.orderTenantId" clearable class="!w-[240px]" @change="handleQuery">
+            <el-option v-for="tenant in relatedTenants" :key="tenant.id" :label="tenant.name" :value="tenant.id" />
+          </el-select>
+        </el-form-item>
         <el-form-item label="订单号" prop="orderNo">
           <el-input
             v-model="queryParams.orderNo"
@@ -734,8 +790,17 @@ async function openOrderConversationByOrderId(orderId: number) {
       :stripe="true"
       @selection-change="handleRowCheckboxChange"
     >
-      <el-table-column type="selection" width="55" />
-      <el-table-column label="ID" align="center" prop="id" width="80" />
+      <el-table-column type="selection" width="55" :selectable="(row) => row.canManageOrder !== false" />
+      <el-table-column label="ID" width="140">
+        <template #default="{ row }">
+          <div class="text-xs">
+            ID: {{ row.orderTenantId }}
+          </div>
+          <el-tag :type="row.relatedOrder ? 'warning' : 'info'">
+            {{ row.orderTenantName || '本站' }}
+          </el-tag>
+        </template>
+      </el-table-column>
       <el-table-column label="订单信息" align="center" width="270px" class-name="col-order-info">
         <template #default="scope">
           <div class="flex flex-col gap-1 text-left">
@@ -864,7 +929,7 @@ async function openOrderConversationByOrderId(orderId: number) {
       </el-table-column>
       <el-table-column label="用户信息" align="center" prop="userId" width="150">
         <template #default="scope">
-          <div class="flex flex-col cursor-pointer items-center" @click="handleViewUserInfo(scope.row.userId)">
+          <div class="flex flex-col cursor-pointer items-center" @click="!scope.row.relatedOrder && handleViewUserInfo(scope.row.userId)">
             <el-avatar :src="scope.row.avatar" size="small" />
             <el-link type="primary">
               {{ scope.row.nickname || '无' }}
@@ -896,9 +961,12 @@ async function openOrderConversationByOrderId(orderId: number) {
             <div v-for="(acceptor, acceptorIndex) in scope.row.acceptorList" :key="acceptor.id" class="flex flex-col items-center">
               <el-avatar
                 :src="acceptor.avatar" size="small" class="cursor-pointer"
-                @click="handleViewUserInfo(acceptor.acceptorId)"
+                @click="!scope.row.relatedOrder && handleViewUserInfo(acceptor.acceptorId)"
               />
-              <el-link type="primary" @click="handleViewUserInfo(acceptor.acceptorId)">
+              <div v-if="acceptor.acceptorTenantName" class="text-xs text-gray-500">
+                {{ acceptor.acceptorTenantName }}
+              </div>
+              <el-link type="primary" @click="!scope.row.relatedOrder && handleViewUserInfo(acceptor.acceptorId)">
                 {{ acceptor.nickname || '无' }}
               </el-link>
               <span>接单时间：{{ acceptor.confirmTime ? formatDate(acceptor.confirmTime) : '无' }}</span>
@@ -911,7 +979,7 @@ async function openOrderConversationByOrderId(orderId: number) {
               </span>
 
               <div>
-                接单人获得金额：{{ getAcceptorShareAmount(scope.row, acceptorIndex) != null ? fenToYuan(getAcceptorShareAmount(scope.row, acceptorIndex)) : '无' }}
+                接单人获得金额：{{ getAcceptorShareAmount(scope.row, acceptorIndex) != null ? fenToYuan(getAcceptorShareAmount(scope.row, acceptorIndex) ?? 0) : '无' }}
                 <span v-if="scope.row.acceptorList.length > 1" class="text-xs text-[#909399]">（{{ scope.row.acceptorList.length }}人平分）</span>
               </div>
             </div>
@@ -931,7 +999,14 @@ async function openOrderConversationByOrderId(orderId: number) {
 
       <el-table-column label="操作" align="center" :fixed="isPhone() ? false : 'right'" width="160px">
         <template #default="scope">
-          <el-dropdown trigger="click">
+          <div v-if="scope.row.canManageOrder === false">
+            <el-tag type="info">
+              来源站管理
+            </el-tag><el-button link type="primary" @click="showReadonlyOrder(scope.row)">
+              查看订单
+            </el-button>
+          </div>
+          <el-dropdown v-else trigger="click">
             <el-button link type="primary">
               订单操作
               <Icon icon="ep:arrow-down" class="ml-[4px]" />
@@ -939,21 +1014,20 @@ async function openOrderConversationByOrderId(orderId: number) {
             <template #dropdown>
               <el-dropdown-menu>
                 <el-dropdown-item
-                  v-if="!scope.row.payTime"
-                  v-hasPermi="['gamer:service-order:update']"
+                  v-if="(!scope.row.payTime) && hasOrderPermission(['gamer:service-order:update'])"
                   @click="openQuickEditDialog(scope.row)"
                 >
                   编辑
                 </el-dropdown-item>
                 <el-dropdown-item
-                  v-hasPermi="['gamer:service-order:update']"
+                  v-if="hasOrderPermission(['gamer:service-order:transfer-order'])"
                   :disabled="scope.row.orderStatus !== 1"
                   @click="openTransferPicker(scope.row)"
                 >
                   转单
                 </el-dropdown-item>
                 <el-dropdown-item
-                  v-hasPermi="['gamer:service-order:update']"
+                  v-if="hasOrderPermission(['gamer:service-order:query'])"
                   @click="openForm('update', scope.row.id)"
                 >
                   订单详情
@@ -961,55 +1035,49 @@ async function openOrderConversationByOrderId(orderId: number) {
 
                 <el-dropdown-item
                   v-if="Array.isArray(scope.row.acceptorList) && scope.row.acceptorList.length"
-                  @click="openOrderConversationByOrderId(scope.row.id)"
+                  @click="openOrderConversationByOrderId(scope.row)"
                 >
                   查看聊天记录
                 </el-dropdown-item>
                 <el-dropdown-item
-                  v-hasPermi="['system:sms-template:send-sms']"
+                  v-if="hasOrderPermission(['system:sms-template:send-sms'])"
                   @click="smsDialogRef?.open(scope.row)"
                 >
                   发送短信
                 </el-dropdown-item>
                 <!-- 完成订单 -->
                 <!-- <el-dropdown-item
-                  v-if="scope.row.completeTime && !scope.row.confirmTime"
-                  v-hasPermi="['gamer:service-order:update']"
+                  v-if="(scope.row.completeTime && !scope.row.confirmTime) && hasOrderPermission(['gamer:service-order:audit-complete'])"
                   @click="handleAuditOrderComplete(scope.row)"
                 >
                   完成订单
                 </el-dropdown-item> -->
                 <el-dropdown-item
-                  v-if="scope.row.orderStatus === 1 && scope.row.payStatus === 1 && scope.row.acceptorList?.length !== 0"
-                  v-hasPermi="['gamer:service-order:update']"
+                  v-if="(scope.row.orderStatus === 1 && scope.row.payStatus === 1 && scope.row.acceptorList?.length !== 0) && hasOrderPermission(['gamer:service-order:audit-complete'])"
                   @click="handleAuditOrderComplete(scope.row)"
                 >
                   完成订单
                 </el-dropdown-item>
                 <el-dropdown-item
-                  v-if="scope.row.orderStatus === 4"
-                  v-hasPermi="['gamer:service-order:update']"
+                  v-if="(scope.row.orderStatus === 4) && hasOrderPermission(['gamer:service-order:audit-refund'])"
                   @click="openRefundDialog(scope.row)"
                 >
                   退款审核
                 </el-dropdown-item>
                 <el-dropdown-item
-                  v-if="scope.row.payStatus === 1 && [1, 2].includes(scope.row.orderStatus)"
-                  v-hasPermi="['gamer:service-order:refund']"
+                  v-if="(scope.row.payStatus === 1 && [1, 2].includes(scope.row.orderStatus)) && hasOrderPermission(['gamer:service-order:refund'])"
                   @click="handleImmediateRefund(scope.row)"
                 >
                   立即退款
                 </el-dropdown-item>
                 <!-- <el-dropdown-item
-                  v-if="scope.row.payStatus === 1 && (!Array.isArray(scope.row.acceptorList) || scope.row.acceptorList.length === 0)"
-                  v-hasPermi="['gamer:service-order:refund']"
+                  v-if="(scope.row.payStatus === 1 && (!Array.isArray(scope.row.acceptorList) || scope.row.acceptorList.length === 0)) && hasOrderPermission(['gamer:service-order:refund'])"
                   @click="handleImmediateRefund(scope.row)"
                 >
                   立即退款
                 </el-dropdown-item> -->
                 <el-dropdown-item
-                  v-if="scope.row.orderStatus === 1 && scope.row.payStatus === 1 && scope.row.acceptorList?.length !== 0"
-                  v-hasPermi="['gamer:service-order:cancel-accept']"
+                  v-if="(scope.row.orderStatus === 1 && scope.row.payStatus === 1 && scope.row.acceptorList?.length !== 0) && hasOrderPermission(['gamer:service-order:cancel-accept'])"
                   @click="handleCancelOrder(scope.row)"
                 >
                   取消接单
@@ -1018,8 +1086,7 @@ async function openOrderConversationByOrderId(orderId: number) {
                   查看结单证明
                 </el-dropdown-item>
                 <el-dropdown-item
-                  v-if="scope.row.orderStatus === 3"
-                  v-hasPermi="['gamer:service-order:delete']"
+                  v-if="(scope.row.orderStatus === 3) && hasOrderPermission(['gamer:service-order:delete'])"
                   @click="handleDelete(scope.row.id)"
                 >
                   删除
@@ -1138,6 +1205,50 @@ async function openOrderConversationByOrderId(orderId: number) {
 
   <!-- 用户信息查看弹窗 -->
   <UserInfoViewDialog ref="userInfoDialogRef" />
+  <Dialog v-model="readonlyVisible" title="关联订单历史（只读）" width="620px">
+    <el-descriptions v-if="readonlyOrder" :column="1" border>
+      <el-descriptions-item label="来源租户">
+        {{ readonlyOrder.orderTenantName }}（{{ readonlyOrder.orderTenantId }}）
+      </el-descriptions-item>
+      <el-descriptions-item label="订单号">
+        {{ readonlyOrder.orderNo }}
+      </el-descriptions-item>
+      <el-descriptions-item label="商品">
+        {{ readonlyOrder.productName }}
+      </el-descriptions-item>
+      <el-descriptions-item label="实付">
+        ¥{{ fenToYuan(readonlyOrder.actualAmount || 0) }}
+      </el-descriptions-item>
+      <el-descriptions-item label="接单人">
+        <div v-for="a in readonlyOrder.acceptorList" :key="a.id">
+          {{ a.nickname }} · {{ a.acceptorTenantName }} · ¥{{ fenToYuan(a.acceptorAmount || 0) }}
+        </div>
+      </el-descriptions-item>
+    </el-descriptions>
+    <p class="text-gray-500">
+      关联解除后保留已接订单历史，仅支持查看。
+    </p>
+    <el-button v-if="canViewLinkedChat" v-hasPermi="['gamer:order-conversation:query']" type="primary" plain @click="showLinkedChat()">
+      查看本站打手参与的聊天
+    </el-button>
+  </Dialog>
+  <Dialog v-model="chatVisible" title="关联订单聊天记录（只读）" width="720px">
+    <div v-loading="chatLoading">
+      <el-empty v-if="!readonlyChat.length" description="暂无聊天记录" />
+      <div v-for="item in readonlyChat" :key="item.id" class="mb-4 border-b pb-3">
+        <div class="mb-1 text-gray-400">
+          {{ item.senderName }} · {{ formatDate(new Date(item.createTime)) }}
+        </div>
+        <div class="whitespace-pre-wrap break-all">
+          {{ item.messageContent }}
+        </div>
+        <el-link v-if="item.fileUrl" :href="item.fileUrl" target="_blank" type="primary">
+          查看附件
+        </el-link>
+      </div>
+      <Pagination v-model:page="chatPage" :limit="20" :total="chatTotal" @pagination="loadLinkedChat" />
+    </div>
+  </Dialog>
 </template>
 
 <style scoped>

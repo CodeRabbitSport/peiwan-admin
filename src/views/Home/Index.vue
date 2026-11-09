@@ -13,10 +13,13 @@ import { Echart } from '@/components/Echart'
 import SummaryCard from '@/components/SummaryCard/index.vue'
 import { fenToYuan } from '@/utils'
 
+import LinkedTenantStatistics from './components/LinkedTenantStatistics.vue'
 import OrderCountStatistics from './components/OrderCountStatistics.vue'
 import ProductSalesRank from './components/ProductSalesRank.vue'
 
 defineOptions({ name: 'Dashboard' })
+
+const tenantScope = shallowRef('local')
 
 const message = useMessage()
 
@@ -32,14 +35,6 @@ const sizeChartRef = ref<InstanceType<typeof Echart>>()
 
 // 大屏数据
 const dashboardData = ref<StaticsDashboardRespVO>({})
-const platformOrderCounts = computed(() => {
-  const rows = dashboardData.value.orderCountStatistics || []
-  return ['mobile', 'computer'].map(platform => ({
-    label: platform === 'mobile' ? '手机端' : '电脑端',
-    orderCount: rows.filter(row => row.gamePlatform === platform).reduce((sum, row) => sum + row.orderCount, 0),
-    refundCount: rows.filter(row => row.gamePlatform === platform).reduce((sum, row) => sum + row.refundCount, 0),
-  }))
-})
 
 // 用户类型切换（1:陪玩,2:打手）
 const levelType = ref<1 | 2>(2)
@@ -670,7 +665,12 @@ onActivated(async () => {
 </script>
 
 <template>
-  <div class="white-dashboard">
+  <el-tabs v-model="tenantScope">
+    <el-tab-pane label="本站" name="local" />
+    <el-tab-pane label="关联的租户" name="related" />
+  </el-tabs>
+  <LinkedTenantStatistics v-if="tenantScope === 'related'" />
+  <div v-show="tenantScope === 'local'" class="white-dashboard">
     <el-alert v-if="dashboardFailed" title="统计数据加载失败，请刷新后重试" type="error" :closable="false" class="mb-4" />
     <!-- <el-row :gutter="16" class="mb-4">
       <el-col :xs="24" :sm="12">

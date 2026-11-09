@@ -3,6 +3,8 @@ import type { Dayjs } from 'dayjs'
 import request from '@/config/axios'
 
 export interface ServiceOrderAcceptorView {
+  acceptorTenantId?: number
+  acceptorTenantName?: string
   id: number // 接单记录 ID
   orderId?: number // 订单 ID
   acceptorId?: number // 接单人用户 ID
@@ -16,6 +18,10 @@ export interface ServiceOrderAcceptorView {
 
 /** 用户订单信息 */
 export interface ServiceOrder {
+  orderTenantId?: number
+  orderTenantName?: string
+  relatedOrder?: boolean
+  canManageOrder?: boolean
   id: number // 订单ID，主键
   orderNo?: string // 订单号
   userId?: number // 下单用户ID

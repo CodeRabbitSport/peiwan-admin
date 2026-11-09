@@ -143,7 +143,7 @@ async function handleExport() {
     delete params.pageNo
     delete params.pageSize
     const data = await WithdrawOrderApi.exportWithdrawOrder(params)
-    download.excel(data, '提现订单.xls')
+    download.excel(data, '提现订单.xlsx')
   }
   catch {
   }

@@ -5,10 +5,18 @@ import { fenToYuan } from '@/utils'
 import { DICT_TYPE, getIntDictOptions } from '@/utils/dict'
 import download from '@/utils/download'
 import { dateFormatter } from '@/utils/formatTime'
+import RelationsPanel from '@/views/gamer/tenantOrder/RelationsPanel.vue'
 
 import TenantForm from './TenantForm.vue'
 
 defineOptions({ name: 'SystemTenant' })
+const relationTenantId = shallowRef<number>()
+const relationVisible = shallowRef(false)
+
+function openRelations(id: number) {
+  relationTenantId.value = id
+  relationVisible.value = true
+}
 
 const message = useMessage() // 消息弹窗
 const { t } = useI18n() // 国际化
@@ -146,7 +154,6 @@ onMounted(async () => {
           placeholder="请输入租户名"
           clearable
           class="!w-[240px]"
-          
         />
       </el-form-item>
       <el-form-item label="联系人" prop="contactName">
@@ -155,7 +162,6 @@ onMounted(async () => {
           placeholder="请输入联系人"
           clearable
           class="!w-[240px]"
-          
         />
       </el-form-item>
       <el-form-item label="联系手机" prop="contactMobile">
@@ -164,7 +170,6 @@ onMounted(async () => {
           placeholder="请输入联系手机"
           clearable
           class="!w-[240px]"
-          
         />
       </el-form-item>
       <el-form-item label="租户状态" prop="status">
@@ -305,6 +310,9 @@ onMounted(async () => {
       />
       <el-table-column label="操作" align="center" min-width="110" fixed="right">
         <template #default="scope">
+          <el-button v-hasPermi="['gamer:tenant-order-relation:update']" link type="primary" @click="openRelations(scope.row.id)">
+            关联租户
+          </el-button>
           <el-button
             v-hasPermi="['system:tenant:update']"
             link
@@ -335,4 +343,7 @@ onMounted(async () => {
 
   <!-- 表单弹窗：添加/修改 -->
   <TenantForm ref="formRef" @success="getList" />
+  <Dialog v-model="relationVisible" :title="`关联租户（${relationTenantId}）`" width="1000px">
+    <RelationsPanel v-if="relationVisible" :tenant-id="relationTenantId" />
+  </Dialog>
 </template>
