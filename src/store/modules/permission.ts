@@ -4,6 +4,7 @@ import { defineStore } from 'pinia'
 import { CACHE_KEY, useCache } from '@/hooks/web/useCache'
 import remainingRouter from '@/router/modules/remaining'
 import { store } from '@/store'
+import { mergeOrderRoutes } from '@/utils/orderRoutes'
 import { flatMultiLevelRoutes, generateRoute } from '@/utils/routerHelper'
 
 const { wsCache } = useCache()
@@ -56,7 +57,7 @@ export const usePermissionStore = defineStore('permission', {
         if (roleRouters) {
           res = roleRouters as AppCustomRouteRecordRaw[]
         }
-        const routerMap: AppRouteRecordRaw[] = generateRoute(filterRemovedModuleRoutes(res))
+        const routerMap: AppRouteRecordRaw[] = generateRoute(mergeOrderRoutes(filterRemovedModuleRoutes(res)))
         // 动态路由，404一定要放到最后面
         // preschooler：vue-router@4以后已支持静态404路由，此处可不再追加
         this.addRouters = routerMap.concat([

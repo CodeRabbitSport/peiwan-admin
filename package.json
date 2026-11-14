@@ -27,7 +27,8 @@
     "lint:eslint": "eslint --fix --ext .js,.ts,.vue ./src",
     "lint:format": "prettier --write --loglevel warn \"src/**/*.{js,ts,json,tsx,css,less,scss,vue,html,md}\"",
     "lint:style": "stylelint --fix \"./src/**/*.{vue,less,postcss,css,scss}\" --cache --cache-location node_modules/.cache/stylelint/",
-    "lint:lint-staged": "lint-staged -c "
+    "lint:lint-staged": "lint-staged -c ",
+    "test": "vitest run"
   },
   "dependencies": {
     "@element-plus/icons-vue": "^2.3.2",
@@ -94,10 +95,12 @@
     "@vitejs/plugin-legacy": "^7.2.1",
     "@vitejs/plugin-vue": "^6.0.1",
     "@vitejs/plugin-vue-jsx": "^3.1.0",
+    "@vue/test-utils": "2.4.6",
     "autoprefixer": "^10.4.21",
     "consola": "^3.4.2",
     "eslint": "^9.29.0",
     "eslint-plugin-format": "^1.0.1",
+    "happy-dom": "18.0.1",
     "lint-staged": "^16.1.5",
     "postcss": "^8.5.6",
     "postcss-html": "^1.8.0",
@@ -125,6 +128,7 @@
     "vite-plugin-purge-icons": "^0.10.0",
     "vite-plugin-svg-icons-ng": "^1.4.1",
     "vite-plugin-top-level-await": "^1.6.0",
+    "vitest": "3.2.4",
     "vue-tsc": "^3.0.6"
   },
   "lint-staged": {

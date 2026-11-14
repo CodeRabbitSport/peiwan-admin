@@ -1,0 +1,14 @@
+{
+  "date": "2026-11-14",
+  "source": "actual Vue components with local in-memory API",
+  "checks": [
+    "fighter rejected application with positive requested refund amount shows 审核拒绝",
+    "rejected detail shows 已退金额 ¥0.00 and no refund-success notice",
+    "aftersale shows 退款申请已拒绝 and distinguishes 申请退款金额",
+    "companion rejection uses same rule",
+    "confirmed successful refund retains actual refund amount and success notice",
+    "acceptance labels display 已接单 / 待接单 / 未接单"
+  ],
+  "browserErrorsAndWarnings": 0,
+  "productionMutations": false
+}

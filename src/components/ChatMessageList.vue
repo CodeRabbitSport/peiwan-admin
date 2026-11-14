@@ -101,6 +101,7 @@ function handleScroll() {
             </div>
           </div>
         </div>
+        <el-empty v-if="!items.length && !loading" description="暂无聊天记录" :image-size="60" />
         <div v-if="loading" class="load-more-tip">
           加载中...
         </div>

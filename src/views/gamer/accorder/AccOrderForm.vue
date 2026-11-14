@@ -219,7 +219,7 @@
       <el-form-item label="转账渠道包信息" prop="transferChannelPackageInfo">
         <el-input v-model="formData.transferChannelPackageInfo" placeholder="请输入转账渠道包信息" />
       </el-form-item>
-      <el-form-item label="接单状态：0-派单中, 1-已确认接单" prop="acceptorStatus">
+      <el-form-item label="接单状态：0-待接单, 1-已接单" prop="acceptorStatus">
         <el-radio-group v-model="formData.acceptorStatus">
           <el-radio value="1">请选择字典生成</el-radio>
         </el-radio-group>

@@ -29,6 +29,7 @@ const selectedUser = ref<any>(null)
 
 watch(() => props.modelValue, (val) => {
   internalValue.value = val
+  if (selectedUser.value?.id !== val) selectedUser.value = null
 })
 
 const displayValue = computed(() => {

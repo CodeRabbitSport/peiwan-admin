@@ -1,0 +1,337 @@
+{
+  "productionBuild": "passed (2026-11-13 final table revision)",
+  "targetedEslintMessages": 7,
+  "typescript": {
+    "baselineDiagnostics": 397,
+    "currentDiagnostics": 396,
+    "newDiagnostics": 0,
+    "removedDiagnostics": 1,
+    "fullCheck": "existing failures",
+    "changedFileDiagnostics": 0,
+    "baselineFile": "order-reference-table-ts.log",
+    "currentFile": "order-review-20261113-ts.log"
+  },
+  "companionFields": 52,
+  "fighterFields": 51,
+  "productionBusinessMutations": false,
+  "annotations": {
+    "openThreadsReviewed": 13,
+    "humanVerdictsModified": false,
+    "fullTimestampFormat": "YYYY-MM-DD HH:mm:ss",
+    "originalFiltersAndStatusDropdown": "verified",
+    "buyerAndAcceptorProfiles": "verified",
+    "userAndAcceptorReset": "verified",
+    "gradeNamesAndMultipleLevels": "verified",
+    "exportAlongsideQuery": "verified",
+    "amountTiles": 3,
+    "personnelTable": {
+      "desktopViewportWidth": 1440,
+      "desktopClientWidth": 1053,
+      "desktopScrollWidth": 1053,
+      "narrowViewportWidth": 900,
+      "narrowClientWidth": 809,
+      "narrowScrollWidth": 809,
+      "overflowingCells": 0
+    },
+    "linkedOrdersReadOnly": "verified",
+    "browserErrorsAfterFreshLoad": 0,
+    "statusTagEffect": "light in table; detail unchanged",
+    "gameCardVisibleInListAndOverview": true,
+    "gameCardStringAndObject": "verified",
+    "ryugiPrototypeUpdated": true,
+    "ryugiStaticWarnings": 0,
+    "ryugiStaticPending": 0,
+    "ryugiAutomaticBrowserEvidence": "unknown",
+    "ryugiCommentsRepliedAndResolvedByAgent": 13,
+    "lotteryResults": {
+      "listAndDetail": "verified",
+      "multiplePrizes": 2,
+      "stringAndObjectFormats": "verified",
+      "noResultsHidden": "verified",
+      "prizeImageLoaded": true,
+      "ryugiUpdated": true
+    }
+  },
+  "referenceTable": {
+    "date": "2026-11-12",
+    "productionScope": [
+      "src/views/gamer/orders/OrderListTable.vue"
+    ],
+    "columns": [
+      "ID",
+      "订单信息",
+      "商品信息",
+      "订单时间",
+      "订单状态",
+      "下单用户信息",
+      "下单表单信息",
+      "接单用户信息",
+      "操作"
+    ],
+    "lotteryResultsColumn": "商品信息",
+    "gameCardAndFullOrderRemarkColumn": "下单表单信息",
+    "refundReasonColumn": "订单状态",
+    "tagStyle": "reference image: light background, thin border, same-color text",
+    "timestampFormat": "YYYY-MM-DD HH:mm:ss",
+    "detailDrawerOpenedFromTable": "verified; existing six tabs and actions retained",
+    "buyerProfile": "verified",
+    "linkedOrderProfilesDisabled": "verified",
+    "fighterLotteryPrizeCount": 1,
+    "companionLotteryPrizeCount": 2,
+    "imagesLoaded": true,
+    "longNotesClipped": false,
+    "desktopWidth": 1920,
+    "narrowWidth": 1440,
+    "narrowPageOverflow": false,
+    "narrowTableHorizontalScroll": true,
+    "narrowActionPosition": "sticky",
+    "statusGallery": {
+      "categories": 10,
+      "tags": 33,
+      "width": 1280,
+      "height": 920,
+      "overflow": false
+    },
+    "browserErrorsAndWarnings": 0,
+    "ryugiStaticWarnings": 0,
+    "ryugiAutomaticBrowserEvidence": "unknown",
+    "screenshots": [
+      "reference-table-list.jpg",
+      "reference-table-fighter.jpg",
+      "reference-table-ryugi.jpg",
+      "status-tags-gallery.jpg"
+    ]
+  },
+  "takehomeAnnotation": {
+    "thread": "aqQYr6YtQh",
+    "displayLabel": "到手金额",
+    "sourceField": "acceptorAmount",
+    "unitConversion": "分转元，沿用 orderMoney",
+    "companionAndFighter": "verified",
+    "example": {
+      "orderAmountYuan": 88,
+      "actualAmountYuan": 88,
+      "takehomeAmountYuan": 66
+    },
+    "originalRyugiAnchor": "verified",
+    "targetedEslint": "passed",
+    "sfcScriptAndTemplateCompile": "passed",
+    "prototypeJavaScriptSyntax": "passed",
+    "browserErrorsAndWarnings": 0,
+    "productionScope": [
+      "src/views/gamer/orders/OrderListTable.vue"
+    ],
+    "screenshots": [
+      "takehome-amount-companion.jpg",
+      "takehome-amount-fighter.jpg"
+    ]
+  },
+  "orderOperationMenu": {
+    "date": "2026-11-12",
+    "sourceDigest": "8c78fe182a65",
+    "productionScope": [
+      "src/views/gamer/orders/OrderActions.vue",
+      "src/views/gamer/orders/OrderOperationRecords.vue",
+      "src/views/gamer/orders/OrderListTable.vue"
+    ],
+    "triggerLabel": "订单操作",
+    "primaryMenuItems": 13,
+    "actionColumnWidth": 120,
+    "detailDrawer": "retained; original six tabs verified",
+    "groups": [
+      "订单退款",
+      "操作订单状态",
+      "订单通知发送",
+      "修改订单备注"
+    ],
+    "existingActionRestrictions": "retained; linked orders remain source-only",
+    "readOnlyRecords": [
+      "订单操作日志",
+      "打手接单日志",
+      "商品抽奖结果",
+      "优惠抵扣记录"
+    ],
+    "couponRecordScope": [
+      "bizId",
+      "userCouponId"
+    ],
+    "disabledUnavailable": [
+      "接单成员踢出记录",
+      "订单接单额外奖励",
+      "补单支付"
+    ],
+    "originalDialogsOpened": [
+      "未支付订单备注编辑",
+      "退款审核",
+      "订单发送短信"
+    ],
+    "businessMutationsSubmitted": false,
+    "expandedMenu": {
+      "viewport": {
+        "width": 1440,
+        "height": 900
+      },
+      "top": 305,
+      "bottom": 875,
+      "clipped": false,
+      "escapeCloses": true,
+      "triggerFocusRestored": true
+    },
+    "productionBuild": "passed",
+    "targetedEslint": "passed",
+    "typescript": {
+      "diagnostics": 397,
+      "baselineFile": "order-reference-table-ts.log",
+      "baselineDiagnostics": 397,
+      "newNormalizedDiagnostics": 0,
+      "changedFileDiagnostics": 0,
+      "fullCheck": "existing failures"
+    },
+    "browserErrorsAndWarnings": 0,
+    "ryugiPrototypeUpdated": true,
+    "ryugiAutomaticBrowserEvidence": "unknown",
+    "humanVisualVerdict": "pending",
+    "capturedAt": {
+      "source": "2026-11-12T14:03:46.667Z",
+      "prototype": "2026-11-12T14:04:36.156Z"
+    },
+    "screenshots": [
+      "order-operations-menu.jpg",
+      "order-operations-ryugi.jpg"
+    ],
+    "hideUnsupportedAdjustment": {
+      "date": "2026-11-12",
+      "sourceDigest": "161846a5bc5d",
+      "productionScope": [
+        "src/views/gamer/orders/OrderActions.vue"
+      ],
+      "hiddenUnsupported": [
+        "接单成员踢出记录",
+        "订单接单额外奖励",
+        "补单支付"
+      ],
+      "acceptanceLogVisibleFor": [
+        "fighter"
+      ],
+      "primaryMenuItems": {
+        "fighter": 10,
+        "companion": 9
+      },
+      "existingStatusAndPermissionRestrictions": "retained",
+      "verification": {
+        "targetedEslint": "passed",
+        "prototypePrettier": "passed",
+        "prototypeSyntax": "passed",
+        "actualVueMenus": "both types checked; unsupported entries absent; fighter acceptance log opened",
+        "ryugiMenus": "both types checked; companion 9 and fighter 10",
+        "browserErrorsAndWarnings": 0,
+        "productionBuild": "not rerun for this template-only removal",
+        "fullTypecheck": "not rerun for this template-only removal"
+      },
+      "capturedAt": {
+        "source": "2026-11-12T14:19:53.387Z",
+        "prototype": "2026-11-12T14:21:08.912Z"
+      },
+      "screenshots": [
+        "order-operations-supported.jpg",
+        "order-operations-ryugi-supported.jpg"
+      ],
+      "humanVisualVerdict": "pending"
+    }
+  },
+  "targetedEslintErrors": 0,
+  "targetedEslintWarnings": "7 existing JSDoc warnings in accorder API",
+  "reviewAdjustments": {
+    "date": "2026-11-13",
+    "sourceDigest": "80f5e64df408",
+    "threads": [
+      "2IUon41aOT",
+      "mGZEWoozpq",
+      "AO3vuhT9xG",
+      "s0obXiiXS2",
+      "Udd9Vh1bA8"
+    ],
+    "hiddenUnsupported": [
+      "接单成员踢出记录",
+      "订单接单额外奖励",
+      "补单支付",
+      "陪玩独立接单日志"
+    ],
+    "primaryMenuItems": {
+      "fighter": 10,
+      "companion": 9
+    },
+    "refund": "single summary row; no separate application or audit tags",
+    "remark": {
+      "independentDialog": true,
+      "maxLength": 100,
+      "paidOrderSaved": true,
+      "completedOrderSaved": true,
+      "cancelPreserved": true,
+      "emptyStringSaved": true,
+      "listAndOpenDrawerRefreshed": true,
+      "payloadKeys": [
+        "id",
+        "orderRemark"
+      ],
+      "canManageOrderGuardRetained": true,
+      "backendEndpoints": [
+        "PUT /gamer/acc-order/update-remark",
+        "PUT /gamer/service-order/update-remark"
+      ],
+      "backendUpdate": "order_remark only; existing update permission and tenant boundaries; admin operation log"
+    },
+    "price": {
+      "listUnitPriceHidden": true,
+      "listRegionBreakdownHidden": true,
+      "listOrderAmount": "historical totalAmount includes region surcharge; no extra surcharge added",
+      "companionExample": {
+        "minutes": 90,
+        "orderYuan": 150,
+        "couponYuan": 5,
+        "actualYuan": 145,
+        "takehomeYuan": 108.75
+      },
+      "fighterExample": {
+        "quantity": 3,
+        "purchaseQuantity": 2,
+        "orderYuan": 300,
+        "discountYuan": 100,
+        "couponYuan": 5,
+        "actualYuan": 195,
+        "takehomeYuan": 146.25
+      },
+      "detail": "region unit and aggregate surcharge retained in existing detail tabs from prior annotation"
+    },
+    "verification": {
+      "productionBuild": "passed",
+      "targetedEslint": "0 errors, 7 existing API JSDoc warnings",
+      "backendJdk21MavenCompile": "passed; not deployed",
+      "browserErrorsAndWarnings": 0,
+      "actualVue": "both order types, summary tags, total price, saved/cleared/cancelled remarks, drawer refresh and linked order guard checked",
+      "ryugiPrototype": "table, menus and remark save checked",
+      "productionBusinessMutations": false,
+      "unitTestsAdded": false,
+      "humanVisualVerdict": "pending",
+      "ryugiStatic": "clean",
+      "ryugiWarnings": 0,
+      "ryugiPending": 0,
+      "ryugiAutomaticBrowserEvidence": "unknown",
+      "originalViewerLatestTableVerified": true,
+      "diffCheck": "passed in both repositories",
+      "annotationsReplied": 5,
+      "humanVerdictsModified": false
+    },
+    "capturedAt": {
+      "source": "2026-11-13T02:28:18.706Z",
+      "prototype": "2026-11-13T02:30:46.076Z"
+    },
+    "screenshots": [
+      "review-final-operations.jpg",
+      "review-final-ryugi.jpg",
+      "review-region-detail.jpg",
+      "review-region-fighter-detail.jpg",
+      "review-remark-dialog.jpg"
+    ]
+  }
+}

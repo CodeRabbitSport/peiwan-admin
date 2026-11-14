@@ -114,6 +114,11 @@ export const ServiceOrderApi = {
     return await request.put({ url: `/gamer/service-order/update`, data })
   },
 
+  // 独立修改备注，避免整单更新覆盖状态与金额。
+  updateOrderRemark: async (data: { id: number, orderRemark: string }) => {
+    return await request.put({ url: '/gamer/service-order/update-remark', data })
+  },
+
   // 删除用户订单
   deleteServiceOrder: async (id: number) => {
     return await request.delete({ url: `/gamer/service-order/delete?id=${id}` })

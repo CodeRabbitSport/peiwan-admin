@@ -49,6 +49,7 @@ watch(() => props.modelValue, (val) => {
   else {
     internalValue.value = (val ? [val as string | number] : []) as Array<string | number>
   }
+  if (!internalValue.value.length) selectedUsers.value = []
   // 外部变更时，清空名称展示，等待用户重新选择
   if (!selectedUsers.value.length) displayTagValues.value = (internalValue.value || []).map(v => String(v))
 })

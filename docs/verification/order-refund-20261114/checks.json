@@ -1,0 +1,39 @@
+{
+  "date": "2026-11-14",
+  "orderNo": "S202611111535331",
+  "productionReadOnlyEvidence": {
+    "id": 37055,
+    "orderStatus": 1,
+    "payStatus": 1,
+    "refundStatus": 0,
+    "refundAuditStatus": 2,
+    "refundAmount": 11800,
+    "refundTime": null,
+    "payRefundId": null,
+    "acceptorStatus": 1
+  },
+  "cause": "refundAmount is populated at application time; positive requested amount was incorrectly treated as completed refund",
+  "display": "审核拒绝; settled refund zero; application amount remains visible",
+  "statusLabels": [
+    "已接单",
+    "待接单",
+    "未接单"
+  ],
+  "productionBusinessMutations": false,
+  "deployment": false,
+  "unitTestsAdded": false,
+  "displayChecks": 14,
+  "targetedEslint": "passed for status helpers, table, detail, facts, record view and local fixture",
+  "productionBuild": "passed",
+  "typescript": {
+    "currentDiagnostics": 361,
+    "newNormalizedDiagnostics": 0,
+    "fullCheck": "existing failures"
+  },
+  "browserVerification": "see ui-checks.json; actual Vue with in-memory API",
+  "screenshots": [
+    "rejected-list.jpg",
+    "rejected-overview.jpg",
+    "rejected-aftersale.jpg"
+  ]
+}

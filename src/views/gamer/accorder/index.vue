@@ -1,26 +1,38 @@
 <script setup lang="ts">
+import type { OrderAction, OrderRecord } from '../orders/orderTypes'
+
+import { Download } from '@element-plus/icons-vue'
 import { ElMessageBox } from 'element-plus'
 
 import type { AccOrder, AccOrderAcceptor } from '@/api/gamer/accorder'
-import { AccOrder_acceptOrder, AccOrder_auditOrderComplete, AccOrder_cancelAcceptOrder, AccOrder_transferOrder, AccOrder_updateOrderRefunded, AccOrderApi } from '@/api/gamer/accorder'
+import {
+  AccOrder_acceptOrder,
+  AccOrder_auditOrderComplete,
+  AccOrder_cancelAcceptOrder,
+  AccOrder_transferOrder,
+  AccOrder_updateOrderRefunded,
+  AccOrderApi,
+} from '@/api/gamer/accorder'
 import { AccOrderConversationApi } from '@/api/gamer/accorderconversation'
 import { UserInfoApi } from '@/api/gamer/userinfo'
 import ResponsiveFold from '@/components/ResponsiveFold/index.vue'
 import UserSelectInput from '@/components/UserSelectInput/index.vue'
 import UserInfoPickerDialog from '@/components/UserSelectInput/UserInfoPickerDialog.vue'
-import { fenToYuan } from '@/utils'
-import { isPhone } from '@/utils/device'
+import UserMultiSelectInput from '@/components/UserSelectInput/UserMultiSelectInput.vue'
 import download from '@/utils/download'
-import { formatDate } from '@/utils/formatTime'
 import AccOrderConversationMessage from '@/views/gamer/accorderconversationmessage/index.vue'
 import OrderSmsDialog from '@/views/gamer/components/OrderSmsDialog.vue'
 
+import OrderDetailDrawer from '../orders/OrderDetailDrawer.vue'
+import OrderListTable from '../orders/OrderListTable.vue'
+import OrderRemarkDialog from '../orders/OrderRemarkDialog.vue'
 import UserInfoViewDialog from '../userinfo/UserInfoViewDialog.vue'
-import AccOrderForm from './AccOrderForm.vue'
 
 /** 用户陪玩订单 列表 */
 defineOptions({ name: 'AccOrder' })
 
+const detailRef = ref<InstanceType<typeof OrderDetailDrawer>>()
+const remarkRef = ref<InstanceType<typeof OrderRemarkDialog>>()
 const message = useMessage() // 消息弹窗
 const { t } = useI18n() // 国际化
 
@@ -31,6 +43,7 @@ const queryParams = reactive<any>({
   pageNo: 1,
   pageSize: 10,
   orderNo: undefined,
+  isRepeated: undefined,
   userId: undefined,
   captainId: undefined,
   categoryId: undefined,
@@ -69,20 +82,6 @@ const payStatusOptions = [
   { label: '已退款', value: 2 },
 ]
 
-type PayChannelTagColor = 'primary' | 'success' | 'warning' | 'danger' | 'info'
-
-const payChannelTagMap: Record<string, { text: string, color: PayChannelTagColor }> = {
-  wx_virtual: { text: '虚拟支付', color: 'warning' },
-  wx_lite: { text: 'JSAPI', color: 'success' },
-  wx_pub: { text: 'JSAPI', color: 'success' },
-  wallet: { text: '钱包支付', color: 'primary' },
-}
-
-function getPayChannelTag(payChannelCode?: string, payChannelDisplay?: string) {
-  const fallback = payChannelTagMap[payChannelCode || ''] || { text: payChannelCode || '未支付', color: 'info' }
-  return payChannelDisplay ? { ...fallback, text: payChannelDisplay } : fallback
-}
-
 const refundDialogVisible = ref(false)
 const refundFormLoading = ref(false)
 const refundForm = reactive<{ orderId?: number, auditStatus?: 1 | 2, auditReason?: string }>({})
@@ -104,7 +103,7 @@ function openRefundDialog(row: any) {
 
 async function submitRefundAudit() {
   if (!refundForm.orderId || !refundForm.auditStatus) return
-  if (refundForm.auditStatus === 2 && !refundForm.auditReason) {
+  if (refundForm.auditStatus === 2 && !refundForm.auditReason?.trim()) {
     return message.warning('请填写拒绝原因')
   }
   refundFormLoading.value = true
@@ -112,11 +111,11 @@ async function submitRefundAudit() {
     await AccOrderApi.auditRefund({
       orderId: refundForm.orderId,
       auditStatus: refundForm.auditStatus,
-      auditReason: refundForm.auditStatus === 2 ? refundForm.auditReason : undefined,
+      auditReason: refundForm.auditStatus === 2 ? refundForm.auditReason?.trim() : undefined,
     })
     message.success('审核成功')
     refundDialogVisible.value = false
-    await getList()
+    await refreshAfterAction()
   }
   finally {
     refundFormLoading.value = false
@@ -144,7 +143,7 @@ async function submitQuickEdit() {
     await AccOrderApi.updateAccOrder(quickEditForm.value as AccOrder)
     message.success('更新成功')
     quickEditDialogVisible.value = false
-    await getList()
+    await refreshAfterAction()
   }
   finally {
     quickEditFormLoading.value = false
@@ -183,24 +182,28 @@ function normalizeAccOrderAcceptor(row: AccOrder): AccOrder {
 }
 
 async function fillAcceptorUserMap(rows: AccOrder[]) {
-  const ids = Array.from(new Set(
-    rows
-      .filter(row => !Array.isArray(row.acceptorList) || row.acceptorList.length === 0)
-      .map(getAcceptorUserId)
-      .filter((id): id is number => id != null),
-  )).filter(id => !acceptorUserMap.value[id])
+  const ids = Array.from(
+    new Set(
+      rows
+        .filter(row => !Array.isArray(row.acceptorList) || row.acceptorList.length === 0)
+        .map(getAcceptorUserId)
+        .filter((id): id is number => id != null),
+    ),
+  ).filter(id => !acceptorUserMap.value[id])
 
   if (!ids.length) return
 
-  const users = await Promise.all(ids.map(async (id) => {
-    try {
-      const data = await UserInfoApi.getUserInfoPage({ pageNo: 1, pageSize: 1, id })
-      return [id, data?.list?.[0]] as const
-    }
-    catch {
-      return [id, null] as const
-    }
-  }))
+  const users = await Promise.all(
+    ids.map(async (id) => {
+      try {
+        const data = await UserInfoApi.getUserInfoPage({ pageNo: 1, pageSize: 1, id })
+        return [id, data?.list?.[0]] as const
+      }
+      catch {
+        return [id, null] as const
+      }
+    }),
+  )
 
   acceptorUserMap.value = {
     ...acceptorUserMap.value,
@@ -208,17 +211,20 @@ async function fillAcceptorUserMap(rows: AccOrder[]) {
   }
 }
 
-/** 查询列表 */
+/** 查询列表，丢弃较早筛选条件产生的迟到响应。 */
+let listRequestSequence = 0
 async function getList() {
+  const sequence = ++listRequestSequence
   loading.value = true
   try {
-    const data = await AccOrderApi.getAccOrderPage(queryParams)
-    list.value = data.list
-    total.value = data.total
+    const data = await AccOrderApi.getAccOrderPage({ ...queryParams })
+    if (sequence !== listRequestSequence) return
+    list.value = data.list || []
+    total.value = data.total || 0
     await fillAcceptorUserMap(data.list || [])
   }
   finally {
-    loading.value = false
+    if (sequence === listRequestSequence) loading.value = false
   }
 }
 
@@ -228,18 +234,68 @@ function handleQuery() {
   getList()
 }
 
+function handleStatusQuery(value: string | number | undefined) {
+  handleOrderStatusFilterChange(value)
+  handleQuery()
+}
+
 /** 重置按钮操作 */
 function resetQuery() {
   queryFormRef.value.resetFields()
   selectedOrderStatus.value = undefined
+  queryParams.orderStatus = undefined
   queryParams.acceptorStatus = undefined
   handleQuery()
 }
 
-/** 添加/修改操作 */
-const formRef = ref()
-function openForm(type: string, id?: number) {
-  formRef.value.open(type, id)
+/** 统一详情入口与操作分发，业务请求仍由各订单页面持有。 */
+function openOrderDetail(row: OrderRecord) {
+  void detailRef.value?.open(row)
+}
+async function refreshAfterAction() {
+  await getList()
+  await detailRef.value?.refresh()
+}
+async function handleOrderAction(action: OrderAction, row: OrderRecord) {
+  if (row.canManageOrder === false && !['chat', 'voucher'].includes(action)) {
+    message.warning('该订单由来源站管理，本站仅可查看')
+    return
+  }
+  switch (action) {
+    case 'remark':
+      remarkRef.value?.open(row)
+      break
+    case 'edit':
+      openQuickEditDialog(row as AccOrder)
+      break
+    case 'assign':
+      openAssignPicker(row as AccOrder)
+      break
+    case 'transfer':
+      openTransferPicker(row as AccOrder)
+      break
+    case 'chat':
+      await openAccOrderConversationByOrderId(row.id)
+      break
+    case 'sms':
+      void smsDialogRef.value?.open(row)
+      break
+    case 'complete':
+      await handleAuditOrderComplete(row)
+      break
+    case 'review':
+      openRefundDialog(row)
+      break
+    case 'refund':
+      await handleImmediateRefund(row)
+      break
+    case 'cancel':
+      await handleCancelOrder(row)
+      break
+    case 'voucher':
+      openVoucherPreview(row)
+      break
+  }
 }
 
 /** 删除按钮操作 */
@@ -251,7 +307,7 @@ function openForm(type: string, id?: number) {
 //     await AccOrderApi.deleteAccOrder(id)
 //     message.success(t('common.delSuccess'))
 //     // 刷新列表
-//     await getList()
+//     await refreshAfterAction()
 //   }
 //   catch { }
 // }
@@ -265,9 +321,9 @@ async function _handleDeleteBatch() {
     await AccOrderApi.deleteAccOrderList(checkedIds.value)
     checkedIds.value = []
     message.success(t('common.delSuccess'))
-    await getList()
+    await refreshAfterAction()
   }
-  catch { }
+  catch {}
 }
 
 function handleRowCheckboxChange(records: AccOrder[]) {
@@ -280,6 +336,10 @@ function handleOrderStatusFilterChange(value: string | number | undefined) {
     queryParams.orderStatus = 1
     queryParams.acceptorStatus = 0
   }
+  else if (value === 'inProgress') {
+    queryParams.orderStatus = 1
+    queryParams.acceptorStatus = 1
+  }
   else {
     queryParams.orderStatus = value as number | undefined
     queryParams.acceptorStatus = undefined
@@ -287,7 +347,7 @@ function handleOrderStatusFilterChange(value: string | number | undefined) {
 }
 
 /** 导出按钮操作 */
-async function _handleExport() {
+async function handleExport() {
   try {
     // 导出的二次确认
     await message.exportConfirm()
@@ -303,47 +363,6 @@ async function _handleExport() {
   }
 }
 
-const acceptorStatusMap: Record<number, { text: string, color: string }> = {
-  0: { text: '派单中', color: 'warning' },
-  1: { text: '已确认接单', color: 'success' },
-}
-
-function getOrderStatusTag(row: AccOrder): any {
-  const { orderStatus, acceptorStatus } = row as any
-  // 进行中状态时，显示派单中或已确认接单
-  if (orderStatus === 1 && acceptorStatus !== undefined && acceptorStatus !== null) {
-    return acceptorStatusMap[acceptorStatus] || { text: '进行中', color: 'primary' }
-  }
-
-  switch (orderStatus) {
-    case 0:
-      return { text: '待支付', color: 'info' }
-    case 1:
-      return { text: '进行中', color: 'primary' }
-    case 2:
-      return { text: '已完成', color: 'success' }
-    case 3:
-      return { text: '已取消', color: 'info' }
-    case 4:
-      return { text: '退款中', color: 'danger' }
-    case 5:
-      return { text: '已退款', color: 'warning' }
-    default:
-      return { text: '未知状态', color: 'primary' }
-  }
-}
-
-function formatPayStatus(value: number): any {
-  switch (value) {
-    case 0:
-      return { text: '未支付', color: 'primary' }
-    case 1:
-      return { text: '已支付', color: 'success' }
-    case 2:
-      return { text: '已退款', color: 'danger' }
-  }
-}
-
 // 用户信息弹窗
 const userInfoDialogRef = ref()
 function handleViewUserInfo(userId: number) {
@@ -351,8 +370,16 @@ function handleViewUserInfo(userId: number) {
 }
 
 /** 初始化 */
+let activatedBefore = false
 onMounted(() => {
-  getList()
+  void getList()
+})
+onActivated(() => {
+  if (activatedBefore) void getList()
+  activatedBefore = true
+})
+onDeactivated(() => {
+  listRequestSequence++
 })
 
 // 指定接单人 / 转单
@@ -398,7 +425,7 @@ async function handleAssignConfirm(user: any) {
       })
       message.success('转单成功')
     }
-    await getList()
+    await refreshAfterAction()
   }
   catch {
     message.error(currentPickerAction.value === 'assign' ? '指定接单人失败' : '转单失败')
@@ -417,7 +444,7 @@ const voucherPreviewList = computed<string[]>(() => {
     const val = voucherPreviewUrl.value
     if (!val) return []
     const parsed = JSON.parse(val)
-    return Array.isArray(parsed) ? parsed : (typeof parsed === 'string' ? [parsed] : [])
+    return Array.isArray(parsed) ? parsed : typeof parsed === 'string' ? [parsed] : []
   }
   catch {
     return voucherPreviewUrl.value ? [voucherPreviewUrl.value] : []
@@ -436,29 +463,29 @@ async function handleImmediateRefund(row: any) {
   try {
     const { value } = await ElMessageBox.prompt('请输入退款原因', '提示', {
       inputPlaceholder: '请填写退款原因',
-      inputValidator: (v: string) => !!v || '请填写退款原因',
+      inputValidator: (v: string) => !!v?.trim() || '请填写退款原因',
       confirmButtonText: '确认',
       cancelButtonText: '取消',
       type: 'warning',
     })
     const data: any = {}
     if (row?.id) data.orderId = row.id
-    data.refundRemark = value
+    data.refundRemark = value.trim()
     await AccOrder_updateOrderRefunded(data)
     message.success('操作成功')
-    await getList()
+    await refreshAfterAction()
   }
   catch {}
 }
 
 async function handleCancelOrder(row: any) {
   try {
-    await message.confirm('确认取消该订单？')
+    await message.confirm('确认取消当前接单人的接单？订单将回到待接单状态。')
     const data: any = {}
     if (row?.id) data.orderId = row.id
     await AccOrder_cancelAcceptOrder(data)
     message.success('操作成功')
-    await getList()
+    await refreshAfterAction()
   }
   catch {}
 }
@@ -472,7 +499,7 @@ async function handleAuditOrderComplete(row: any) {
     if (row?.id) params.orderId = row.id
     await AccOrder_auditOrderComplete(params)
     message.success('操作成功')
-    await getList()
+    await refreshAfterAction()
   }
   catch {}
 }
@@ -500,31 +527,53 @@ async function openAccOrderConversationByOrderId(orderId: number) {
 </script>
 
 <template>
-  <ContentWrap>
-    <!-- 搜索工作栏 -->
-    <el-form
-      ref="queryFormRef"
-      class="-mb-[15px]"
-      :model="queryParams"
-      :inline="true"
-      label-width="68px"
-    >
+  <ContentWrap class="order-filters">
+    <el-form ref="queryFormRef" :model="queryParams" :inline="true" label-width="80px" class="order-query-form" @submit.prevent="handleQuery">
       <ResponsiveFold>
         <el-form-item label="订单号" prop="orderNo">
           <el-input
             v-model="queryParams.orderNo"
-            placeholder="请输入订单号"
-            clearable
+            placeholder="请输入订单号" aria-label="订单号" clearable
             class="!w-[240px]"
+            @keyup.enter="handleQuery"
           />
         </el-form-item>
-        <el-form-item label="用户" prop="userId">
+        <el-form-item label="用户ID" prop="userId">
           <UserMultiSelectInput
             v-model="queryParams.userId"
             :multiple="false"
             placeholder="请选择用户"
             @change="handleQuery"
           />
+        </el-form-item>
+        <el-form-item label="订单状态" prop="orderStatus">
+          <el-select
+            v-model="selectedOrderStatus"
+            placeholder="请选择订单状态"
+            clearable
+            class="!w-[240px]"
+            @change="handleStatusQuery"
+          >
+            <el-option label="待支付" :value="0" />
+            <el-option label="派单中" value="dispatching" />
+            <el-option label="进行中" value="inProgress" />
+            <el-option label="已完成" :value="2" />
+            <el-option label="已取消" :value="3" />
+            <el-option label="退款中" :value="4" />
+            <el-option label="已退款" :value="5" />
+          </el-select>
+        </el-form-item>
+        <el-form-item label="支付状态" prop="payStatus">
+          <el-select
+            v-model="queryParams.payStatus"
+            placeholder="请选择支付状态"
+            clearable
+            class="!w-[240px]"
+          >
+            <el-option label="未支付" :value="0" />
+            <el-option label="已支付" :value="1" />
+            <el-option label="已退款" :value="2" />
+          </el-select>
         </el-form-item>
         <el-form-item label="接单人" prop="captainId">
           <UserSelectInput
@@ -544,35 +593,6 @@ async function openAccOrderConversationByOrderId(orderId: number) {
             <el-option label="否" :value="false" />
           </el-select>
         </el-form-item>
-        <el-form-item label="订单状态" prop="orderStatus">
-          <el-select
-            v-model="selectedOrderStatus"
-            placeholder="请选择订单状态"
-            clearable
-            class="!w-[240px]"
-            @change="(val) => { handleOrderStatusFilterChange(val); handleQuery() }"
-          >
-            <el-option label="待支付" :value="0" />
-            <el-option label="派单中" value="dispatching" />
-            <el-option label="进行中" :value="1" />
-            <el-option label="已完成" :value="2" />
-            <el-option label="已取消" :value="3" />
-            <el-option label="退款中" :value="4" />
-            <el-option label="已退款" :value="5" />
-          </el-select>
-        </el-form-item>
-        <el-form-item label="支付状态" prop="payStatus">
-          <el-select
-            v-model="queryParams.payStatus"
-            placeholder="请选择支付状态"
-            clearable
-            class="!w-[240px]"
-          >
-            <el-option label="未支付" :value="0" />
-            <el-option label="已支付" :value="1" />
-            <el-option label="已退款" :value="2" />
-          </el-select>
-        </el-form-item>
         <el-form-item label="退款状态" prop="refundAuditStatus">
           <el-select
             v-model="queryParams.refundAuditStatus"
@@ -589,296 +609,60 @@ async function openAccOrderConversationByOrderId(orderId: number) {
           <el-date-picker
             v-model="queryParams.createTime"
             value-format="YYYY-MM-DD HH:mm:ss"
+            format="YYYY-MM-DD HH:mm:ss"
             type="daterange"
             start-placeholder="开始日期"
             end-placeholder="结束日期"
             :default-time="[new Date('1 00:00:00'), new Date('1 23:59:59')]"
-            class="!w-[220px]"
+            class="!w-[380px]"
           />
         </el-form-item>
         <el-form-item>
-          <el-button @click="handleQuery">
-            <Icon icon="ep:search" class="mr-[5px]" /> 搜索
-          </el-button>
-          <el-button @click="resetQuery">
-            <Icon icon="ep:refresh" class="mr-[5px]" /> 重置
+          <el-button type="primary" @click="handleQuery">
+            <Icon icon="ep:search" class="mr-1" />查询
+          </el-button><el-button @click="resetQuery">
+            重置
+          </el-button><el-button v-hasPermi="['gamer:acc-order:export']" :loading="exportLoading" @click="handleExport">
+            <el-icon class="mr-1">
+              <Download />
+            </el-icon>导出
           </el-button>
         </el-form-item>
       </ResponsiveFold>
     </el-form>
   </ContentWrap>
 
-  <!-- 列表 -->
-  <ContentWrap>
-    <el-table
-      v-loading="loading"
-      row-key="id"
-      :data="displayList"
-      :stripe="true"
-      @selection-change="handleRowCheckboxChange"
-    >
-      <el-table-column type="selection" width="55" />
-      <el-table-column label="ID" align="center" prop="id" width="80" />
-      <el-table-column label="订单信息" align="center" width="270px" class-name="col-order-info">
-        <template #default="scope">
-          <div class="flex flex-col gap-1 text-left">
-            <div class="order-number" :title="scope.row.orderNo">
-              订单号：{{ scope.row.orderNo || '无' }}
-            </div>
-            <div>
-              是否复购：
-              <el-tag
-                :type="scope.row.isRepeated ? 'success' : 'info'"
-              >
-                {{ scope.row.isRepeated ? '是' : '否' }}
-              </el-tag>
-            </div>
-            <div>
-              订单类型：
-              <el-tag type="success">
-                陪玩
-              </el-tag>
-            </div>
-            <div v-if="scope.row.gameRegion">
-              游戏区服：{{ scope.row.gameRegion }}
-            </div>
-            <div v-if="scope.row.userPickLevel">
-              选择等级：{{ scope.row.userPickLevel }}
-            </div>
-            <div>
-              购买数量：{{ scope.row.productDuration != null ? `${scope.row.productDuration / 60} 小时` : '无' }}
-            </div>
-            <div>订单金额：{{ scope.row.totalAmount != null ? fenToYuan(scope.row.totalAmount) : '无' }}</div>
-            <div>支付金额：{{ scope.row.actualAmount != null ? fenToYuan(scope.row.actualAmount) : '无' }}</div>
-            <div v-if="scope.row.refundAmount > 0">
-              退款金额：{{ scope.row.refundAmount != null ? fenToYuan(scope.row.refundAmount) : '无' }}
-            </div>
-            <div v-if="scope.row.differenceAmount > 0">
-              差价：{{ scope.row.differenceAmount != null ? fenToYuan(scope.row.differenceAmount) : '无' }}
-            </div>
-          </div>
-        </template>
-      </el-table-column>
-      <el-table-column label="订单时间" align="center" width="250">
-        <template #default="scope">
-          <div class="text-left">
-            <div>
-              创建时间：{{ formatDate(scope.row.createTime) || '无' }}
-            </div>
-            <div>
-              支付时间：{{ formatDate(scope.row.payTime) || '无' }}
-            </div>
-            <div>
-              开始时间：{{ formatDate(scope.row.startTime) || '无' }}
-            </div>
-            <div v-if="scope.row.startTimeForCustomer">
-              用户确认开始：{{ formatDate(scope.row.startTimeForCustomer) || '无' }}
-            </div>
-            <div>
-              取消时间：{{ formatDate(scope.row.cancelTime) || '无' }}
-            </div>
-            <div>
-              退款申请：{{ formatDate(scope.row.refundApplyTime) || '无' }}
-            </div>
-            <div>
-              退款时间：{{ formatDate(scope.row.refundTime) || '无' }}
-            </div>
-          </div>
-        </template>
-      </el-table-column>
-      <el-table-column label="订单状态" align="center" prop="orderStatus" width="100px" class-name="col-order-info">
-        <template #default="scope">
-          <div class="flex flex-col items-center gap-1">
-            <el-tag
-              :type="getOrderStatusTag(scope.row).color"
-              effect="plain"
-            >
-              {{ getOrderStatusTag(scope.row).text }}
-            </el-tag>
-            <el-tag
-              v-if="scope.row.completeTime && !scope.row.confirmTime"
-              type="warning"
-              effect="plain"
-            >
-              陪玩已完成
-            </el-tag>
-            <el-tag
-              :type="formatPayStatus(scope.row.payStatus).color"
-              effect="plain"
-            >
-              {{ formatPayStatus(scope.row.payStatus).text }}
-            </el-tag>
-            <el-tag
-              :type="getPayChannelTag(scope.row.payChannelCode, scope.row.payChannelDisplay).color"
-              effect="plain"
-              class="pay-channel-tag"
-            >
-              {{ getPayChannelTag(scope.row.payChannelCode, scope.row.payChannelDisplay).text }}
-            </el-tag>
-
-            <p v-if="scope.row.refundApplyReason">
-              退款原因：{{ scope.row.refundApplyReason }}
-            </p>
-          </div>
-        </template>
-      </el-table-column>
-      <el-table-column label="用户信息" align="center" prop="userId" width="150">
-        <template #default="scope">
-          <div class="flex flex-col cursor-pointer items-center" @click="handleViewUserInfo(scope.row.userId)">
-            <el-avatar :src="scope.row.avatar" size="small" />
-            <el-link type="primary">
-              {{ scope.row.nickname || '无' }}
-            </el-link>
-            <span>{{ scope.row.mobile || '无' }}</span>
-          </div>
-        </template>
-      </el-table-column>
-
-      <el-table-column label="下单信息" align="center" width="200px" class-name="col-order-info">
-        <template #default="scope">
-          <div class="flex flex-col gap-1 text-left">
-            <div>游戏区服：{{ scope.row.gameRegion || '无' }}</div>
-            <div>订单备注：{{ scope.row.orderRemark || '无' }}</div>
-            <div v-if="scope.row.levelDecided">
-              接单等级：{{ scope.row.levelDecided }}
-            </div>
-          </div>
-        </template>
-      </el-table-column>
-      <el-table-column label="接单信息" align="center" width="250px">
-        <template #default="scope">
-          <div
-            v-if="Array.isArray(scope.row.acceptorList) && scope.row.acceptorList.length"
-            class="flex flex-col items-start gap-2"
-          >
-            <div v-for="acceptor in scope.row.acceptorList" :key="acceptor.id" class="flex flex-col items-center">
-              <el-avatar :src="acceptor.avatar" size="small" class="cursor-pointer" @click="handleViewUserInfo(acceptor.acceptorId)" />
-              <el-link type="primary" @click="handleViewUserInfo(acceptor.acceptorId)">
-                {{ acceptor.nickname || '无' }}
-              </el-link>
-              <span>接单时间：{{ acceptor.confirmTime ? formatDate(acceptor.confirmTime) : formatDate(scope.row.acceptConfirmTime) || '无' }}</span>
-
-              <span>
-                接单人完成时间：{{ formatDate(scope.row.completeTime) || '无' }}
-              </span>
-              <span>
-                用户确认完成：{{ formatDate(scope.row.confirmTime) || '无' }}
-              </span>
-
-              <div>接单人获得金额：{{ scope.row.acceptorAmount != null ? (scope.row.acceptorAmount / 100) : '无' }}</div>
-            </div>
-          </div>
-          <div v-else class="flex items-center justify-center">
-            <el-button
-              v-hasPermi="['gamer:acc-order:accept']"
-              link
-              type="primary"
-              @click="openAssignPicker(scope.row)"
-            >
-              指定接单人
-            </el-button>
-          </div>
-        </template>
-      </el-table-column>
-
-      <el-table-column label="操作" align="center" :fixed="isPhone() ? false : 'right'" width="160px">
-        <template #default="scope">
-          <el-dropdown trigger="click">
-            <el-button link type="primary">
-              订单操作
-              <Icon icon="ep:arrow-down" class="ml-[4px]" />
-            </el-button>
-            <template #dropdown>
-              <el-dropdown-menu>
-                <el-dropdown-item
-                  v-if="!scope.row.payTime"
-                  v-hasPermi="['gamer:acc-order:update']"
-                  @click="openQuickEditDialog(scope.row)"
-                >
-                  编辑
-                </el-dropdown-item>
-                <el-dropdown-item
-                  v-hasPermi="['gamer:acc-order:transfer-order']"
-                  :disabled="scope.row.orderStatus !== 1"
-                  @click="openTransferPicker(scope.row)"
-                >
-                  转单
-                </el-dropdown-item>
-                <el-dropdown-item
-                  v-hasPermi="['gamer:acc-order:update']"
-                  @click="openForm('update', scope.row.id)"
-                >
-                  订单详情
-                </el-dropdown-item>
-
-                <el-dropdown-item
-                  v-if="Array.isArray(scope.row.acceptorList) && scope.row.acceptorList.length"
-                  @click="openAccOrderConversationByOrderId(scope.row.id)"
-                >
-                  查看聊天记录
-                </el-dropdown-item>
-                <el-dropdown-item
-                  v-hasPermi="['system:sms-template:send-sms']"
-                  @click="smsDialogRef?.open(scope.row)"
-                >
-                  发送短信
-                </el-dropdown-item>
-                <el-dropdown-item
-                  v-if="scope.row.orderStatus === 1 && scope.row.payStatus === 1 && scope.row.acceptorList?.length !== 0"
-                  v-hasPermi="['gamer:acc-order:audit-complete']"
-                  @click="handleAuditOrderComplete(scope.row)"
-                >
-                  完成订单
-                </el-dropdown-item>
-                <el-dropdown-item
-                  v-if="scope.row.orderStatus === 4"
-                  v-hasPermi="['gamer:acc-order:audit-refund']"
-                  @click="openRefundDialog(scope.row)"
-                >
-                  退款审核
-                </el-dropdown-item>
-                <el-dropdown-item
-                  v-if="scope.row.payStatus === 1 && [1, 2].includes(scope.row.orderStatus)"
-                  v-hasPermi="['gamer:acc-order:refund']"
-                  @click="handleImmediateRefund(scope.row)"
-                >
-                  立即退款
-                </el-dropdown-item>
-                <el-dropdown-item
-                  v-if="scope.row.orderStatus === 1 && scope.row.payStatus === 1 && scope.row.acceptorList?.length !== 0"
-                  v-hasPermi="['gamer:acc-order:cancel-accept']"
-                  @click="handleCancelOrder(scope.row)"
-                >
-                  取消接单
-                </el-dropdown-item>
-                <el-dropdown-item @click="openVoucherPreview(scope.row)">
-                  查看结单证明
-                </el-dropdown-item>
-                <!-- <el-dropdown-item
-                  v-if="scope.row.orderStatus === 3"
-                  v-hasPermi="['gamer:acc-order:delete']"
-                  @click="handleDelete(scope.row.id)"
-                >
-                  删除
-                </el-dropdown-item> -->
-              </el-dropdown-menu>
-            </template>
-          </el-dropdown>
-        </template>
-      </el-table-column>
-    </el-table>
-    <!-- 分页 -->
-    <Pagination
-      v-model:page="queryParams.pageNo" v-model:limit="queryParams.pageSize" :total="total"
-      @pagination="getList"
-    />
-  </ContentWrap>
-
-  <!-- 表单弹窗：添加/修改 -->
-  <AccOrderForm ref="formRef" @success="getList" />
+  <OrderListTable
+    type="companion"
+    :rows="displayList"
+    :loading="loading"
+    :total="total"
+    @detail="openOrderDetail"
+    @action="handleOrderAction"
+    @user="handleViewUserInfo"
+    @selection="handleRowCheckboxChange"
+  >
+    <template #pagination>
+      <Pagination
+        v-model:page="queryParams.pageNo"
+        v-model:limit="queryParams.pageSize"
+        :total="total"
+        @pagination="getList"
+      />
+    </template>
+  </OrderListTable>
+  <OrderDetailDrawer
+    ref="detailRef"
+    type="companion"
+    :orders="displayList"
+    @action="handleOrderAction"
+    @user="handleViewUserInfo"
+    @success="getList"
+  />
 
   <!-- 指定接单人弹窗 -->
   <UserInfoPickerDialog ref="assignPickerRef" @confirm="handleAssignConfirm" />
+  <OrderRemarkDialog ref="remarkRef" type="companion" @success="refreshAfterAction" />
   <OrderSmsDialog ref="smsDialogRef" />
 
   <!-- 退款审核弹窗 -->
@@ -904,7 +688,9 @@ async function openAccOrderConversationByOrderId(orderId: number) {
       </el-button>
       <el-button
         type="primary"
-        :disabled="!refundForm.auditStatus || (refundForm.auditStatus === 2 && !refundForm.auditReason)"
+        :disabled="
+          !refundForm.auditStatus || (refundForm.auditStatus === 2 && !refundForm.auditReason?.trim())
+        "
         @click="submitRefundAudit"
       >
         确 定
@@ -913,20 +699,40 @@ async function openAccOrderConversationByOrderId(orderId: number) {
   </Dialog>
 
   <!-- 快速编辑弹窗 -->
-  <Dialog v-model="quickEditDialogVisible" title="编辑订单" width="480px" @closed="resetQuickEditForm">
+  <Dialog
+    v-model="quickEditDialogVisible"
+    title="编辑订单"
+    width="480px"
+    @closed="resetQuickEditForm"
+  >
     <el-form :model="quickEditForm" label-width="100px">
       <el-form-item label="订单状态">
         <el-select v-model="quickEditForm.orderStatus" placeholder="请选择订单状态" clearable>
-          <el-option v-for="item in orderStatusOptions" :key="item.value" :label="item.label" :value="item.value" />
+          <el-option
+            v-for="item in orderStatusOptions"
+            :key="item.value"
+            :label="item.label"
+            :value="item.value"
+          />
         </el-select>
       </el-form-item>
       <el-form-item label="支付状态">
         <el-select v-model="quickEditForm.payStatus" placeholder="请选择支付状态" clearable>
-          <el-option v-for="item in payStatusOptions" :key="item.value" :label="item.label" :value="item.value" />
+          <el-option
+            v-for="item in payStatusOptions"
+            :key="item.value"
+            :label="item.label"
+            :value="item.value"
+          />
         </el-select>
       </el-form-item>
       <el-form-item label="订单备注">
-        <el-input v-model="quickEditForm.orderRemark" type="textarea" placeholder="请输入订单备注" :rows="3" />
+        <el-input
+          v-model="quickEditForm.orderRemark"
+          type="textarea"
+          placeholder="请输入订单备注"
+          :rows="3"
+        />
       </el-form-item>
     </el-form>
     <template #footer>
@@ -953,14 +759,21 @@ async function openAccOrderConversationByOrderId(orderId: number) {
   <Dialog v-model="voucherPreviewVisible" title="结单证明" align-center width="80vw">
     <div class="flex items-center justify-center">
       <div v-if="voucherPreviewList.length" class="relative w-full">
-        <div class="absolute right-2 top-2 z-1000 rounded px-2 py-1 text-xs text-white" style="background: rgba(0,0,0,.5)">
+        <div
+          class="absolute right-2 top-2 z-1000 rounded px-2 py-1 text-xs text-white"
+          style="background: rgba(0, 0, 0, 0.5)"
+        >
           共 {{ voucherPreviewList.length }} 张
         </div>
         <el-carousel height="70vh" indicator-position="outside" arrow="hover" :autoplay="false">
           <el-carousel-item v-for="(img, idx) in voucherPreviewList" :key="idx">
             <div class="h-full flex items-center justify-center">
               <el-image
-                :src="img" :preview-src-list="voucherPreviewList" :initial-index="idx" fit="contain" class="h-full"
+                :src="img"
+                :preview-src-list="voucherPreviewList"
+                :initial-index="idx"
+                fit="contain"
+                class="h-full"
                 preview-teleported
               />
             </div>
@@ -975,24 +788,11 @@ async function openAccOrderConversationByOrderId(orderId: number) {
 </template>
 
 <style scoped>
-.order-number {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+.order-query-form :deep(.el-form-item) {
+  margin-right: 16px;
+  margin-bottom: 16px;
 }
-
-:deep(.el-table .col-order-info .cell) {
-  white-space: normal;
-  overflow: visible;
-}
-
-:deep(.pay-channel-tag) {
-  max-width: 100%;
-  height: auto;
-  min-height: 24px;
-  white-space: normal;
-  line-height: 1.5;
-  overflow-wrap: anywhere;
-  word-break: break-word;
+.order-query-form :deep(.el-form-item:last-child) {
+  margin-right: 0;
 }
 </style>

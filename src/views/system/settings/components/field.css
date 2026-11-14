@@ -1,0 +1,45 @@
+/* 设置项一行：左侧名称和说明，右侧控件。设置中心各字段组件共用。 */
+.setting-field {
+  display: flex;
+  gap: 24px;
+  align-items: center;
+  padding: 14px 0;
+  border-bottom: 1px solid var(--el-border-color-lighter);
+}
+.setting-field:last-child {
+  border-bottom: 0;
+}
+.setting-field--block {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 12px;
+}
+.setting-field__label {
+  flex: 1;
+  min-width: 0;
+}
+.setting-field__label strong {
+  display: block;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--el-text-color-primary);
+}
+.setting-field__label small {
+  display: block;
+  margin-top: 2px;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--el-text-color-secondary);
+}
+.setting-field__control {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  justify-content: flex-end;
+  max-width: 62%;
+}
+.setting-field__unit {
+  color: var(--el-text-color-secondary);
+}
