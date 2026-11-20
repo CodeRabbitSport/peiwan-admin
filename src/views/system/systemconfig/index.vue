@@ -28,6 +28,7 @@ const KEYS = {
   // 话题配置
   HOT_TOPIC_LIST: 'topicConfigHotTopicList',
   CUSTOMER_SERVICE_LINK: 'siteConfigCustomerServiceLink',
+  MERCHANT_CUSTOMER_SERVICE_LINK: 'siteConfigMerchantCustomerServiceLink',
   MINI_PROGRAM_CUSTOMER_SERVICE_CORP_ID: 'siteConfigMiniProgramCustomerServiceCorpId',
   MINI_PROGRAM_CUSTOMER_SERVICE_LINK: 'siteConfigMiniProgramCustomerServiceLink',
   MINI_PROGRAM_APPLY_CUSTOMER_SERVICE_LINK: 'siteConfigMiniProgramApplyCustomerServiceLink',
@@ -167,6 +168,7 @@ const formData = reactive<any>({
   iosVirtualPaymentFeeRate: 0,
   tencentAttributionEnabled: false,
   siteConfigCustomerServiceLink: '',
+  siteConfigMerchantCustomerServiceLink: '',
   siteConfigMiniProgramCustomerServiceCorpId: '',
   siteConfigMiniProgramCustomerServiceLink: '',
   siteConfigMiniProgramApplyCustomerServiceLink: '',
@@ -196,7 +198,7 @@ const configGroups = [
     description: '订单、身份与站点功能',
     icon: 'ep:setting',
     count: 14,
-    keywords: '订单超时时间 微信提现 绑定手机号 实名认证 阿里云 AccessKey Secret 指定陪玩 验证码 订单延迟 客服链接 申请陪玩客服 企业微信 小程序 防红链接',
+    keywords: '订单超时时间 微信提现 绑定手机号 实名认证 阿里云 AccessKey Secret 指定陪玩 验证码 订单延迟 客服链接 商行咨询 申请陪玩客服 企业微信 小程序 防红链接',
   },
   {
     key: 'region',
@@ -473,6 +475,9 @@ async function loadAll() {
           break
         case KEYS.CUSTOMER_SERVICE_LINK:
           formData.siteConfigCustomerServiceLink = String(item.configValue || '')
+          break
+        case KEYS.MERCHANT_CUSTOMER_SERVICE_LINK:
+          formData.siteConfigMerchantCustomerServiceLink = String(item.configValue || '')
           break
         case KEYS.MINI_PROGRAM_CUSTOMER_SERVICE_CORP_ID:
           formData.siteConfigMiniProgramCustomerServiceCorpId = String(item.configValue || '')
@@ -773,6 +778,7 @@ async function handleSave(key: KeyName, type: 'json' | 'number' | 'boolean' | 'p
     }
     const copywritingTitle = copywritingTitleMap[key]
     const customerServiceTitleMap: Partial<Record<KeyName, string>> = {
+      [KEYS.MERCHANT_CUSTOMER_SERVICE_LINK]: '商行咨询专用客服链接',
       [KEYS.MINI_PROGRAM_CUSTOMER_SERVICE_CORP_ID]: '小程序跳转企业微信客服企业ID',
       [KEYS.MINI_PROGRAM_CUSTOMER_SERVICE_LINK]: '小程序跳转企业微信客服连接',
       [KEYS.MINI_PROGRAM_APPLY_CUSTOMER_SERVICE_LINK]: '申请陪玩页面小程序专用客服连接',
@@ -837,9 +843,11 @@ async function handleSave(key: KeyName, type: 'json' | 'number' | 'boolean' | 'p
     if (customerServiceTitle) {
       params.configGroupKey = 'siteConfig'
       params.configGroupName = '站点配置'
-      params.description = key === KEYS.MINI_PROGRAM_APPLY_CUSTOMER_SERVICE_LINK
-        ? '仅控制小程序申请陪玩页海报按钮，企业 ID 沿用通用小程序企业微信客服配置'
-        : '微信小程序打开企业微信客服所需配置'
+      params.description = key === KEYS.MERCHANT_CUSTOMER_SERVICE_LINK
+        ? '仅用于首页商行咨询；H5 直接跳转，小程序沿用通用企业微信企业 ID，留空使用通用客服'
+        : key === KEYS.MINI_PROGRAM_APPLY_CUSTOMER_SERVICE_LINK
+          ? '仅控制小程序申请陪玩页海报按钮，企业 ID 沿用通用小程序企业微信客服配置'
+          : '微信小程序打开企业微信客服所需配置'
     }
     if (tencentAttributionTitle) {
       params.configGroupKey = 'appConfig'
@@ -1069,8 +1077,8 @@ onMounted(() => {
 
                 <div class="config-field config-field--switch">
                   <div class="config-field-label">
-                    <strong>开启阿里云实名</strong>
-                    <small>开启后核验姓名与身份证是否一致；关闭后仅校验身份证格式、满18周岁和校验位</small>
+                    <strong>开启实名接口核验</strong>
+                    <small>开启后使用当前租户选择的接口核验姓名与身份证；关闭后仅校验身份证格式、满18周岁和校验位</small>
                   </div>
                   <el-switch
                     v-model="formData.siteConfigEnableAliyunRealName"
@@ -1131,6 +1139,17 @@ onMounted(() => {
                     v-model="formData.siteConfigCustomerServiceLink"
                     placeholder="请输入客服链接"
                     @change="(val: any) => handleSave(KEYS.CUSTOMER_SERVICE_LINK, 'string', val)"
+                  />
+                </div>
+                <div class="config-field">
+                  <div class="config-field-label">
+                    <strong>商行咨询专用客服链接</strong>
+                    <small>仅用于首页商行咨询；小程序沿用企业 ID，留空使用通用客服</small>
+                  </div>
+                  <el-input
+                    v-model="formData.siteConfigMerchantCustomerServiceLink"
+                    placeholder="请输入商行咨询专用客服链接"
+                    @change="(val: any) => handleSave(KEYS.MERCHANT_CUSTOMER_SERVICE_LINK, 'string', val)"
                   />
                 </div>
                 <div class="config-field">

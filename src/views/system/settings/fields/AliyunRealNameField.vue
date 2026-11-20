@@ -1,5 +1,5 @@
 <script setup lang="ts">
-// 复用原系统配置的阿里云实名组件：自己读取和保存 /gamer/system-config/aliyun-real-name。
+// 复用原系统配置的实名接口组件：自己读取和保存租户接口选择及凭据。
 import AliyunRealNameConfig from '@/views/system/systemconfig/components/AliyunRealNameConfig.vue'
 </script>
 

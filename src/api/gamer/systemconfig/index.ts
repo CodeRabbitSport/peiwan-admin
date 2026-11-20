@@ -22,10 +22,14 @@ export interface PageDecorationPreview {
   configValues?: Record<string, string>
 }
 
+export type RealNameProvider = 'aliyun' | 'aliyun-market'
+
 export interface AliyunRealNameConfig {
   tenantId: number
+  provider: RealNameProvider
   accessKeyId: string
   secretConfigured: boolean
+  appCodeConfigured: boolean
 }
 
 // 系统配置 API
@@ -33,7 +37,7 @@ export const SystemConfigApi = {
   getAliyunRealNameConfig: async () => {
     return await request.get<AliyunRealNameConfig>({ url: '/gamer/system-config/aliyun-real-name' })
   },
-  saveAliyunRealNameConfig: async (data: { accessKeyId: string, accessKeySecret?: string }) => {
+  saveAliyunRealNameConfig: async (data: { provider: RealNameProvider, accessKeyId?: string, accessKeySecret?: string, appCode?: string }) => {
     return await request.put({ url: '/gamer/system-config/aliyun-real-name', data })
   },
   // 查询系统配置分页

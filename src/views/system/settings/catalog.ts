@@ -53,8 +53,8 @@ export const CATEGORIES: Category[] = [
       sw('siteConfigEnableBindMobile', '强制绑定手机号', '使用业务功能前要求绑定手机号'),
       sw('siteConfigApplyFighterRealName', '打手申请实名认证', '申请打手前必须先通过实名认证'),
       sw('siteConfigEnableMiniProgramRealName', '开启小程序/H5 实名认证', '开启后，小程序和 H5 用户下单前须完成实名认证，包含商品和陪玩派单'),
-      sw('siteConfigEnableAliyunRealName', '开启阿里云实名', '开启后核验姓名与身份证是否一致；关闭后仅校验身份证格式、满 18 周岁和校验位'),
-      custom('AliyunRealNameField', '阿里云实名凭据', 'AccessKey ID 与 Secret，仅对当前租户生效'),
+      sw('siteConfigEnableAliyunRealName', '开启实名接口核验', '开启后使用当前租户选择的接口核验姓名与身份证；关闭后仅校验身份证格式、满 18 周岁和校验位'),
+      custom('AliyunRealNameField', '实名认证接口及凭据', '按租户选择阿里云官方接口或便宜接口（云市场），并保存对应凭据'),
     ] },
     { id: 'assessment', name: '申请考核', fields: [
       sw('siteConfigEnableAssessmentCode', '启用考核码', '关闭后申请接单将跳过考核码校验'),
@@ -90,6 +90,7 @@ export const CATEGORIES: Category[] = [
     ] },
     { id: 'service', name: '客服入口', fields: [
       text('siteConfigCustomerServiceLink', '客服链接', '客户端通用客服入口跳转地址'),
+      text('siteConfigMerchantCustomerServiceLink', '商行咨询专用客服链接', '仅用于首页商行咨询；小程序沿用企业微信企业 ID，留空使用通用客服'),
       text('siteConfigMiniProgramCustomerServiceCorpId', '企业微信企业 ID', '小程序客服主体，申请接单客服沿用此配置'),
       text('siteConfigMiniProgramCustomerServiceLink', '小程序企业微信客服链接', '小程序跳转企业微信客服的连接'),
       text('siteConfigMiniProgramApplyCustomerServiceLink', '申请陪玩专用客服链接', '只控制申请陪玩海报上的按钮'),

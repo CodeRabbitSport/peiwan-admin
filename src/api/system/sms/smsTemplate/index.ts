@@ -9,6 +9,7 @@ export interface SmsTemplateVO {
   name: string
   content: string
   remark: string
+  mobileBlacklist?: string
   apiTemplateId: string
   channelId?: number
   channelCode?: string
@@ -21,6 +22,7 @@ export interface SmsTemplateConfigUpdateReqVO {
   status: number
   channelId?: number
   apiTemplateId?: string
+  mobileBlacklist?: string
 }
 
 export interface SendSmsReqVO {

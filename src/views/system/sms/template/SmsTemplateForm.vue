@@ -25,6 +25,7 @@ function createFormData(): SmsTemplateApi.SmsTemplateVO {
     name: '',
     content: '',
     remark: '',
+    mobileBlacklist: '',
     apiTemplateId: '',
     channelId: undefined,
   }
@@ -38,6 +39,15 @@ const formRules: FormRules = {
   content: [{ required: true, message: '模板内容不能为空', trigger: 'blur' }],
   status: [{ required: true, message: '开启状态不能为空', trigger: 'change' }],
   channelId: [{ required: true, message: '短信渠道不能为空', trigger: 'change' }],
+  mobileBlacklist: [{
+    validator: (_rule, value, callback) => {
+      const mobiles = String(value || '').split(/[\s,，;；]+/).filter(Boolean)
+      callback(mobiles.some(mobile => !/^(?:\+?86)?1\d{10}$/.test(mobile))
+        ? new Error('请输入正确的手机号，多个号码用换行或逗号分隔')
+        : undefined)
+    },
+    trigger: 'blur',
+  }],
 }
 
 async function open(type: string, id?: number) {
@@ -72,6 +82,7 @@ async function submitForm() {
         status: formData.value.status,
         channelId: formData.value.channelId,
         apiTemplateId: formData.value.apiTemplateId,
+        mobileBlacklist: formData.value.mobileBlacklist || '',
       })
       message.success('修改成功')
     }
@@ -159,6 +170,17 @@ function resetForm() {
       </el-form-item>
       <el-form-item label="短信 API 模板编号">
         <el-input v-model="formData.apiTemplateId" />
+      </el-form-item>
+      <el-form-item label="黑名单" prop="mobileBlacklist">
+        <el-input
+          v-model="formData.mobileBlacklist"
+          type="textarea"
+          :rows="4"
+          placeholder="请输入手机号，一行一个，也可用逗号分隔"
+        />
+        <div class="mt-1 text-xs text-gray-400">
+          黑名单中的手机号不接收本模板短信，其他模板不受影响。留空可清除黑名单。
+        </div>
       </el-form-item>
       <el-form-item v-if="formType === 'create'" label="备注" prop="remark">
         <el-input v-model="formData.remark" placeholder="请输入备注" type="textarea" />
