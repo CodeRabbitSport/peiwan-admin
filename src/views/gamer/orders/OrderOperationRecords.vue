@@ -118,6 +118,19 @@ onDeactivated(() => {
       </el-table>
       <el-table v-else-if="view === 'acceptance'" v-loading="loading" :data="acceptances" max-height="480" empty-text="暂无订单接单日志">
         <el-table-column label="接单人 ID" width="110" prop="acceptorId" />
+        <el-table-column label="目标用户信息" min-width="230">
+          <template #default="{ row: item }">
+            <div class="acceptor-user">
+              <el-avatar :src="item.avatar" :size="44">
+                {{ (item.nickname || '?').slice(0, 1) }}
+              </el-avatar>
+              <div class="acceptor-user__details">
+                <div><span class="acceptor-user__label">名称</span>{{ item.nickname || '—' }}</div>
+                <div><span class="acceptor-user__label">手机号</span>{{ item.mobile || '—' }}</div>
+              </div>
+            </div>
+          </template>
+        </el-table-column>
         <el-table-column label="接单状态" min-width="110">
           <template #default="{ row: item }">
             {{ acceptanceStatuses[item.acceptorStatus] || '未知状态' }}
@@ -191,6 +204,27 @@ onDeactivated(() => {
   width: 52px;
   height: 52px;
   border-radius: 4px;
+}
+.acceptor-user {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 6px 0;
+}
+.acceptor-user :deep(.el-avatar) {
+  flex-shrink: 0;
+}
+.acceptor-user__details {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 4px;
+  overflow-wrap: anywhere;
+}
+.acceptor-user__label {
+  display: inline-block;
+  width: 48px;
+  color: var(--el-text-color-secondary);
 }
 .discount-summary {
   display: flex;

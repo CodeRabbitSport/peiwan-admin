@@ -25,6 +25,7 @@ const DEFAULTS: Record<string, unknown> = {
   copywritingConfigEscortText: '护航',
   copywritingConfigCompanionText: '陪玩',
   copywritingConfigRankText: '排行榜',
+  siteConfigMerchantCustomerServiceTitle: '商行咨询',
   decorationConfigThemeColor: '#FEC328',
   decorationConfigHomeCustomerService: DEFAULT_HOME_CUSTOMER_SERVICE_IMAGE,
 }

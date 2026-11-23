@@ -1,0 +1,98 @@
+{
+  "environment": "actual Vue components with mocked Axios adapter; tenant 2; no production requests",
+  "initialHome": {
+    "managementButtons": [
+      "用户与角色分配",
+      "角色与权限",
+      "菜单管理"
+    ],
+    "requests": 0,
+    "denied": true
+  },
+  "menuRestored": {
+    "checked": [
+      1008
+    ],
+    "halfChecked": [
+      1,
+      101
+    ]
+  },
+  "menuSave": {
+    "url": "/system/permission/assign-role-menu",
+    "method": "post",
+    "data": {
+      "roleId": 220,
+      "menuIds": [
+        1008,
+        1,
+        101
+      ]
+    },
+    "tenant": "2"
+  },
+  "reopenedKeys": [
+    9000
+  ],
+  "failedMenuLoad": {
+    "message": true,
+    "disabled": true
+  },
+  "userLoadingSaveDisabled": true,
+  "userRestoredRoles": [
+    220
+  ],
+  "userSave": {
+    "url": "/system/permission/assign-user-role",
+    "method": "post",
+    "data": {
+      "userId": 201,
+      "roleIds": [
+        200,
+        220
+      ]
+    },
+    "tenant": "2"
+  },
+  "dataScopeRestored": [
+    20
+  ],
+  "dataScopeSave": {
+    "url": "/system/permission/assign-role-data-scope",
+    "method": "post",
+    "data": {
+      "roleId": 220,
+      "dataScope": 2,
+      "dataScopeDeptIds": [
+        20
+      ]
+    },
+    "tenant": "2"
+  },
+  "authorizedHomeRequests": [
+    "/gamer/statics/product-sales-rank",
+    "/gamer/statics/static-dashboard",
+    "/gamer/statics/order-amount-period",
+    "/gamer/statics/order-size-period"
+  ],
+  "deniedHome": {
+    "message": true,
+    "newRequests": 0
+  },
+  "assertions": {
+    "initialHomeDeniedHasNoRequests": true,
+    "managementEntriesVisible": true,
+    "menuSelectionPreserved": true,
+    "menuSiblingNotGranted": true,
+    "reopenClearsPreviousSelection": true,
+    "failedLoadPreventsSave": true,
+    "userLoadPreventsSave": true,
+    "userSelectionPreserved": true,
+    "userRolesSaved": true,
+    "tenantHeaderPreserved": true,
+    "dataScopePreserved": true,
+    "authorizedHomeRequestsStatistics": true,
+    "unauthorizedCategoriesNotRequested": true,
+    "revokedHomeHasNoRequests": true
+  }
+}

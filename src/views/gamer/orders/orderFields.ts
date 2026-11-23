@@ -76,6 +76,7 @@ const fighterFields: OrderField[] = [
   { key: 'acceptTime', label: '接单时间', group: '履约与人员', kind: 'time' },
   { key: 'productId', label: '商品 ID', group: '订单与服务', kind: 'text' },
   { key: 'productName', label: '商品名称', group: '订单与服务', kind: 'text' },
+  { key: 'productDesc', label: '商品描述', group: '订单与服务', kind: 'textarea' },
   { key: 'productPicUrl', label: '商品图片', group: '订单与服务', kind: 'text' },
   { key: 'productPrice', label: '服务单价', group: '订单与服务', kind: 'money' },
   { key: 'productCount', label: '购买数量', group: '订单与服务', kind: 'text' },

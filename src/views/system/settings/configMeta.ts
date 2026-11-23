@@ -65,6 +65,7 @@ export const SYSTEM_META: Record<string, Meta> = {
   copywritingConfigEscortText: nav('护航文字'),
   copywritingConfigCompanionText: nav('陪玩文字'),
   copywritingConfigRankText: nav('排行榜文字'),
+  siteConfigMerchantCustomerServiceTitle: { title: '商行咨询入口名称', group: SITE, desc: '首页咨询入口的标题，建议 4 个字；留空显示“商行咨询”' },
   siteConfigMerchantCustomerServiceLink: { title: '商行咨询专用客服链接', group: SITE, desc: '仅用于首页商行咨询；H5 直接跳转，小程序沿用通用企业微信企业 ID，留空使用通用客服' },
   siteConfigMiniProgramCustomerServiceCorpId: { title: '小程序跳转企业微信客服企业ID', group: SITE, desc: '微信小程序打开企业微信客服所需配置' },
   siteConfigMiniProgramCustomerServiceLink: { title: '小程序跳转企业微信客服连接', group: SITE, desc: '微信小程序打开企业微信客服所需配置' },

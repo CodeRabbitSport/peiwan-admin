@@ -29,6 +29,7 @@ const KEYS = {
   HOT_TOPIC_LIST: 'topicConfigHotTopicList',
   CUSTOMER_SERVICE_LINK: 'siteConfigCustomerServiceLink',
   MERCHANT_CUSTOMER_SERVICE_LINK: 'siteConfigMerchantCustomerServiceLink',
+  MERCHANT_CUSTOMER_SERVICE_TITLE: 'siteConfigMerchantCustomerServiceTitle',
   MINI_PROGRAM_CUSTOMER_SERVICE_CORP_ID: 'siteConfigMiniProgramCustomerServiceCorpId',
   MINI_PROGRAM_CUSTOMER_SERVICE_LINK: 'siteConfigMiniProgramCustomerServiceLink',
   MINI_PROGRAM_APPLY_CUSTOMER_SERVICE_LINK: 'siteConfigMiniProgramApplyCustomerServiceLink',
@@ -169,6 +170,7 @@ const formData = reactive<any>({
   tencentAttributionEnabled: false,
   siteConfigCustomerServiceLink: '',
   siteConfigMerchantCustomerServiceLink: '',
+  siteConfigMerchantCustomerServiceTitle: '商行咨询',
   siteConfigMiniProgramCustomerServiceCorpId: '',
   siteConfigMiniProgramCustomerServiceLink: '',
   siteConfigMiniProgramApplyCustomerServiceLink: '',
@@ -479,6 +481,9 @@ async function loadAll() {
         case KEYS.MERCHANT_CUSTOMER_SERVICE_LINK:
           formData.siteConfigMerchantCustomerServiceLink = String(item.configValue || '')
           break
+        case KEYS.MERCHANT_CUSTOMER_SERVICE_TITLE:
+          formData.siteConfigMerchantCustomerServiceTitle = String(item.configValue || '').trim() || '商行咨询'
+          break
         case KEYS.MINI_PROGRAM_CUSTOMER_SERVICE_CORP_ID:
           formData.siteConfigMiniProgramCustomerServiceCorpId = String(item.configValue || '')
           break
@@ -778,6 +783,7 @@ async function handleSave(key: KeyName, type: 'json' | 'number' | 'boolean' | 'p
     }
     const copywritingTitle = copywritingTitleMap[key]
     const customerServiceTitleMap: Partial<Record<KeyName, string>> = {
+      [KEYS.MERCHANT_CUSTOMER_SERVICE_TITLE]: '商行咨询入口名称',
       [KEYS.MERCHANT_CUSTOMER_SERVICE_LINK]: '商行咨询专用客服链接',
       [KEYS.MINI_PROGRAM_CUSTOMER_SERVICE_CORP_ID]: '小程序跳转企业微信客服企业ID',
       [KEYS.MINI_PROGRAM_CUSTOMER_SERVICE_LINK]: '小程序跳转企业微信客服连接',
@@ -843,11 +849,13 @@ async function handleSave(key: KeyName, type: 'json' | 'number' | 'boolean' | 'p
     if (customerServiceTitle) {
       params.configGroupKey = 'siteConfig'
       params.configGroupName = '站点配置'
-      params.description = key === KEYS.MERCHANT_CUSTOMER_SERVICE_LINK
-        ? '仅用于首页商行咨询；H5 直接跳转，小程序沿用通用企业微信企业 ID，留空使用通用客服'
-        : key === KEYS.MINI_PROGRAM_APPLY_CUSTOMER_SERVICE_LINK
-          ? '仅控制小程序申请陪玩页海报按钮，企业 ID 沿用通用小程序企业微信客服配置'
-          : '微信小程序打开企业微信客服所需配置'
+      params.description = key === KEYS.MERCHANT_CUSTOMER_SERVICE_TITLE
+        ? '首页咨询入口的标题，建议 4 个字；留空显示“商行咨询”'
+        : key === KEYS.MERCHANT_CUSTOMER_SERVICE_LINK
+          ? '仅用于首页商行咨询；H5 直接跳转，小程序沿用通用企业微信企业 ID，留空使用通用客服'
+          : key === KEYS.MINI_PROGRAM_APPLY_CUSTOMER_SERVICE_LINK
+            ? '仅控制小程序申请陪玩页海报按钮，企业 ID 沿用通用小程序企业微信客服配置'
+            : '微信小程序打开企业微信客服所需配置'
     }
     if (tencentAttributionTitle) {
       params.configGroupKey = 'appConfig'
@@ -1139,6 +1147,18 @@ onMounted(() => {
                     v-model="formData.siteConfigCustomerServiceLink"
                     placeholder="请输入客服链接"
                     @change="(val: any) => handleSave(KEYS.CUSTOMER_SERVICE_LINK, 'string', val)"
+                  />
+                </div>
+                <div class="config-field">
+                  <div class="config-field-label">
+                    <strong>商行咨询入口名称</strong>
+                    <small>首页咨询入口的标题，建议 4 个字；留空显示“商行咨询”</small>
+                  </div>
+                  <el-input
+                    v-model="formData.siteConfigMerchantCustomerServiceTitle"
+                    clearable
+                    placeholder="商行咨询"
+                    @change="(val: any) => handleSave(KEYS.MERCHANT_CUSTOMER_SERVICE_TITLE, 'string', val)"
                   />
                 </div>
                 <div class="config-field">

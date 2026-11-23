@@ -3,8 +3,10 @@ import type { ProductCategory } from '@/api/gamer/productcategory'
 import { ProductCategoryApi } from '@/api/gamer/productcategory'
 import type { ProductSalesRankRespVO } from '@/api/gamer/statics'
 import { getProductSalesRank } from '@/api/gamer/statics'
+import { checkPermi } from '@/utils/permission'
 
 const props = defineProps<{ startTime: string, endTime: string }>()
+const canViewCategories = computed(() => checkPermi(['gamer:product-category:query']))
 const message = useMessage()
 const loading = ref(false)
 const loadFailed = ref(false)
@@ -16,6 +18,7 @@ const rows = ref<ProductSalesRankRespVO[]>([])
 let requestId = 0
 
 async function loadCategories() {
+  if (!canViewCategories.value) return
   categoriesLoading.value = true
   try {
     const all: ProductCategory[] = []
@@ -70,6 +73,7 @@ onActivated(loadRank)
         <span class="text-base font-medium">商品出售数量排行榜 · Top10</span>
         <div class="flex flex-wrap items-center gap-3">
           <el-select
+            v-if="canViewCategories"
             v-model="categoryId"
             aria-label="排行榜分类"
             placeholder="总榜（全部分类）"
@@ -112,7 +116,9 @@ onActivated(loadRank)
     </el-table>
     <p class="mb-0 mt-3 text-sm text-gray-500">
       按已支付且未退款成功的订单商品数量（含赠送）降序取前 10 名，不含虚拟销量。
-      清空分类查看总榜；选择分类查看该分类排行。
+      <template v-if="canViewCategories">
+        清空分类查看总榜；选择分类查看该分类排行。
+      </template>
     </p>
   </el-card>
 </template>

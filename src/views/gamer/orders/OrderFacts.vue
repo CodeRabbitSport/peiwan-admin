@@ -42,7 +42,7 @@ function display(key: string) {
     <div
       v-for="key in fields"
       :key="key"
-      :class="{ wide: key.endsWith('Reason') || key === 'orderRemark' }"
+      :class="{ wide: key.endsWith('Reason') || key === 'orderRemark' || key === 'productDesc' }"
     >
       <dt>{{ labels[key] || key }}</dt>
       <dd>

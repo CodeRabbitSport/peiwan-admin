@@ -15,7 +15,7 @@ const { t } = useI18n() // 国际化
 
 const loading = ref(true) // 列表的加载中
 const total = ref(0) // 列表的总页数
-const list = ref([]) // 列表的数据
+const list = ref<RoleApi.RoleVO[]>([]) // 列表的数据
 const queryParams = reactive({
   pageNo: 1,
   pageSize: 10,
@@ -90,6 +90,10 @@ function handleRowCheckboxChange(rows: RoleApi.RoleVO[]) {
   checkedIds.value = rows.map(row => row.id)
 }
 
+function canManageRole(row: RoleApi.RoleVO) {
+  return row.type !== 1
+}
+
 async function handleDeleteBatch() {
   try {
     // 删除的二次确认
@@ -128,6 +132,7 @@ onMounted(() => {
 </script>
 
 <template>
+  <el-alert title="本站角色仅影响本站后台账号；在菜单权限中配置可访问的菜单、按钮和首页统计。内置管理员角色由系统维护。" type="info" :closable="false" class="mb-4" />
   <!--
    -->
 
@@ -146,7 +151,6 @@ onMounted(() => {
           class="!w-[240px]"
           clearable
           placeholder="请输入角色名称"
-          
         />
       </el-form-item>
       <el-form-item label="角色标识" prop="code">
@@ -155,7 +159,6 @@ onMounted(() => {
           class="!w-[240px]"
           clearable
           placeholder="请输入角色标识"
-          
         />
       </el-form-item>
       <el-form-item label="状态" prop="status">
@@ -224,7 +227,7 @@ onMounted(() => {
   <!-- 列表 -->
   <ContentWrap>
     <el-table v-loading="loading" :data="list" @selection-change="handleRowCheckboxChange">
-      <el-table-column type="selection" width="55" />
+      <el-table-column type="selection" width="55" :selectable="canManageRole" />
       <el-table-column align="center" label="角色编号" prop="id" />
       <el-table-column align="center" label="角色名称" prop="name" />
       <el-table-column label="角色类型" align="center" prop="type">
@@ -251,6 +254,7 @@ onMounted(() => {
         <template #default="scope">
           <el-button
             v-hasPermi="['system:role:update']"
+            :disabled="!canManageRole(scope.row)"
             link
             type="primary"
             @click="openForm('update', scope.row.id)"
@@ -259,6 +263,7 @@ onMounted(() => {
           </el-button>
           <el-button
             v-hasPermi="['system:permission:assign-role-menu']"
+            :disabled="!canManageRole(scope.row)"
             link
             pre-icon="ep:basketball"
             title="菜单权限"
@@ -269,6 +274,7 @@ onMounted(() => {
           </el-button>
           <el-button
             v-hasPermi="['system:permission:assign-role-data-scope']"
+            :disabled="!canManageRole(scope.row)"
             link
             pre-icon="ep:coin"
             title="数据权限"
@@ -279,6 +285,7 @@ onMounted(() => {
           </el-button>
           <el-button
             v-hasPermi="['system:role:delete']"
+            :disabled="!canManageRole(scope.row)"
             link
             type="danger"
             @click="handleDelete(scope.row.id)"

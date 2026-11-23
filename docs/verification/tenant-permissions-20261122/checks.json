@@ -1,0 +1,50 @@
+{
+  "date": "2026-11-22",
+  "backendCompile": {
+    "jdk": 21,
+    "command": "mvn -pl yudao-module-gamer -am -DskipTests compile",
+    "passed": true
+  },
+  "frontendBuild": {
+    "command": "pnpm build:prod",
+    "passed": true
+  },
+  "eslint": {
+    "files": 7,
+    "passed": true
+  },
+  "typecheck": {
+    "beforeErrors": 396,
+    "afterErrors": 351,
+    "newDiagnostics": [],
+    "touchedFileDiagnostics": []
+  },
+  "browserReplay": {
+    "passed": 14,
+    "total": 14,
+    "backend": "mocked Axios adapter",
+    "isolatedBrowserContext": true
+  },
+  "productionVerification": false,
+  "unitTestsAdded": false,
+  "sourceSha256": {
+    "peiwan-admin/src/views/Home/Index.vue": "e6b4d915921a1d3d3b46472f4df0ccafd96653665d3f3806a3f4481a63be7740",
+    "peiwan-admin/src/views/Home/components/ProductSalesRank.vue": "b66edc116fde026bf9cc22d4eb5f14408244cc5ff4dacea74be9ccd9a8c4611b",
+    "peiwan-admin/src/views/system/menu/index.vue": "48388aaa4fa6ebf1a5c7abf7686284d0e66324c125572bcbc3cf8db640787611",
+    "peiwan-admin/src/views/system/role/index.vue": "c93934b04d89893e1dca161e9e4f46d7b2ddb912e44ae63c0c67b11ff721ebc0",
+    "peiwan-admin/src/views/system/role/RoleAssignMenuForm.vue": "1cabbdb24f52bed8ffe3ef4e263af212a781a6dcaf6e714c68918dd54aa814c5",
+    "peiwan-admin/src/views/system/role/RoleDataPermissionForm.vue": "1e9943d9e399a9ed674f5c8d38fce8f6be402b74a1feeea8939a2e6d7ad35984",
+    "peiwan-admin/src/views/system/user/UserAssignRoleForm.vue": "6b8e6b8ff5f5e2ad7d7c5cb8d1797c4163d5d7e7c84845cd752a78616fce1fbe",
+    "p-java/yudao-module-system/src/main/java/cn/iocoder/yudao/module/system/controller/admin/auth/AuthController.java": "489259220578abefcf4ef0171d9cc97495f2044c08ff3f71db131038f573f546",
+    "p-java/yudao-module-system/src/main/java/cn/iocoder/yudao/module/system/controller/admin/permission/MenuController.java": "bc8ce583c3cd21b1184a67f7085767ed5c42865d54e41c3d55a7f730e3179ed5",
+    "p-java/yudao-module-system/src/main/java/cn/iocoder/yudao/module/system/controller/admin/permission/PermissionController.java": "1fbf8878f61244ecd584b136195e056aaf5b4da64982222a6f0d55e8ff7f8681",
+    "p-java/yudao-module-system/src/main/java/cn/iocoder/yudao/module/system/service/permission/MenuService.java": "37b331e37315cd80cfc6660a446468eb60dd3bfeabb5e76fc13c70716a23aa96",
+    "p-java/yudao-module-system/src/main/java/cn/iocoder/yudao/module/system/service/permission/MenuServiceImpl.java": "48e4f3263c75dfac365150a86464c15be6b71f0d67794d10a14e982488b22a5d",
+    "p-java/yudao-module-system/src/main/java/cn/iocoder/yudao/module/system/service/permission/PermissionService.java": "e794524c8a49aee59eb23a959b9ce5c88e3ba1b6de4060e3fb293797451efdf3",
+    "p-java/yudao-module-system/src/main/java/cn/iocoder/yudao/module/system/service/permission/PermissionServiceImpl.java": "f34ca7bcfa07b73de8c1d76e938153da759868837315574b34cc16b0f0ec8f86",
+    "p-java/yudao-module-system/src/main/java/cn/iocoder/yudao/module/system/service/permission/RoleServiceImpl.java": "dced09d3ab2963281dea09a183041f615384d46642886f9127e055dac0559a04",
+    "p-java/yudao-module-gamer/src/main/java/cn/iocoder/yudao/module/gamer/controller/admin/statics/StaticsController.java": "b1bd9a44ccb763fd5e7b56d483bfa81d00653401dcf992e98ca9d11bbf04a118",
+    "p-java/yudao-module-gamer/src/main/java/cn/iocoder/yudao/module/gamer/controller/admin/tenantorder/TenantOrderSettlementController.java": "bb45cfec778d979f968379807e00fb3f9fd09ab30a9c6958b3931ca5467fe5ce",
+    "p-java/sql/postgresql/upgrade/tenant-permissions-20261122/01-tenant-permissions.sql": "9337e99d1ae507cf850d73ee441a2f8d27b4c06b2944b28b4e03d59acf243324"
+  }
+}

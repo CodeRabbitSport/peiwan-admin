@@ -1,0 +1,34 @@
+{
+  "postgresVersion": "16.15",
+  "scriptExecutions": 2,
+  "duplicateGrants": 0,
+  "tenantAdminManagement": [
+    {
+      "tenant_id": 2,
+      "menus": 21
+    },
+    {
+      "tenant_id": 3,
+      "menus": 21
+    }
+  ],
+  "ordinaryRoleManagement": 0,
+  "tenantPlatformGrants": 0,
+  "systemPlatformGrants": 1,
+  "homeGrants": 5,
+  "technicalDisplayNames": 0,
+  "packages": [
+    {
+      "id": 111,
+      "menus": 22
+    },
+    {
+      "id": 112,
+      "menus": 21
+    }
+  ],
+  "rerunAfterRoleChanges": {
+    "revokedRoleHomeGrantsAfterRerun": 0,
+    "newRoleHomeGrantsAfterRerun": 0
+  }
+}

@@ -1,4 +1,7 @@
 <script lang="tsx" setup>
+import type { Column } from 'element-plus'
+import type { VNode } from 'vue'
+
 import { ElButton, ElSwitch, TableV2FixedDir } from 'element-plus'
 
 import * as MenuApi from '@/api/system/menu'
@@ -16,7 +19,11 @@ import MenuForm from './MenuForm.vue'
 defineOptions({ name: 'SystemMenu' })
 
 // 虚拟列表表格
-const columns = [
+const router = useRouter()
+const canAssignRoleMenus = computed(() => checkPermi(['system:permission:assign-role-menu'])
+  && checkPermi(['system:role:query']) && router.hasRoute('SystemRole'))
+const menuStatusUpdating = ref<Record<number, boolean>>({})
+const columns: Column[] = [
   {
     key: 'name',
     title: '菜单名称',
@@ -89,7 +96,7 @@ const columns = [
     fixed: TableV2FixedDir.RIGHT,
     cellRenderer: ({ rowData }) => {
       // 定义按钮列表
-      const buttons: InstanceType<typeof ElButton>[] = []
+      const buttons: VNode[] = []
 
       // 检查权限并添加按钮
       if (checkPermi(['system:menu:update'])) {
@@ -140,7 +147,6 @@ const queryParams = reactive({
 })
 const queryFormRef = ref() // 搜索的表单
 const isExpandAll = ref(false) // 是否展开，默认全部折叠
-const refreshTable = ref(true) // 重新渲染表格状态
 
 // 添加展开行控制
 const expandedRowKeys = ref<number[]>([])
@@ -215,7 +221,6 @@ async function handleDelete(id: number) {
 }
 
 /** 开启/关闭菜单的状态 */
-const menuStatusUpdating = ref({}) // 菜单状态更新中的 menu 映射。key：菜单编号，value：是否更新中
 async function handleStatusChanged(menu: MenuVO, val: number) {
   // 1. 标记 menu.id 更新中
   menuStatusUpdating.value[menu.id] = true
@@ -237,6 +242,7 @@ onMounted(() => {
 </script>
 
 <template>
+  <el-alert title="此处展示本站已开通的菜单与权限，可在角色管理中配置每个角色的菜单、按钮和首页统计访问范围。" type="info" :closable="false" class="mb-4" />
   <!--
    -->
 
@@ -255,7 +261,6 @@ onMounted(() => {
           class="!w-240px"
           clearable
           placeholder="请输入菜单名称"
-          
         />
       </el-form-item>
       <el-form-item label="状态" prop="status">
@@ -274,6 +279,9 @@ onMounted(() => {
         </el-select>
       </el-form-item>
       <el-form-item>
+        <ElButton v-if="canAssignRoleMenus" type="primary" @click="router.push({ name: 'SystemRole' })">
+          <Icon class="mr-5px" icon="ep:lock" />配置角色菜单权限
+        </ElButton>
         <ElButton @click="handleQuery">
           <Icon class="mr-5px" icon="ep:search" />
           搜索

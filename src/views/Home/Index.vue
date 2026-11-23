@@ -12,6 +12,7 @@ import {
 import { Echart } from '@/components/Echart'
 import SummaryCard from '@/components/SummaryCard/index.vue'
 import { fenToYuan } from '@/utils'
+import { checkPermi } from '@/utils/permission'
 
 import LinkedTenantStatistics from './components/LinkedTenantStatistics.vue'
 import OrderCountStatistics from './components/OrderCountStatistics.vue'
@@ -20,6 +21,14 @@ import ProductSalesRank from './components/ProductSalesRank.vue'
 defineOptions({ name: 'Dashboard' })
 
 const tenantScope = shallowRef('local')
+const router = useRouter()
+const canViewStatistics = computed(() => checkPermi(['gamer:statics:query']))
+const canViewRelatedStatistics = computed(() => canViewStatistics.value && checkPermi(['gamer:service-order:query']))
+const managementLinks = computed(() => [
+  { name: 'SystemUser', title: '用户与角色分配', permission: 'system:user:query', icon: 'ep:user' },
+  { name: 'SystemRole', title: '角色与权限', permission: 'system:role:query', icon: 'ep:lock' },
+  { name: 'SystemMenu', title: '菜单管理', permission: 'system:menu:query', icon: 'ep:menu' },
+].filter(item => checkPermi([item.permission]) && router.hasRoute(item.name)))
 
 const message = useMessage()
 
@@ -110,6 +119,7 @@ const selectedDateRange = computed(getDateRange)
 
 // 获取大屏数据
 async function fetchDashboardData() {
+  if (!canViewStatistics.value) return
   const requestId = ++dashboardRequestId
   dashboardLoading.value = true
   dashboardFailed.value = false
@@ -135,6 +145,7 @@ async function fetchDashboardData() {
 
 // 获取订单金额图表数据
 async function fetchAmountChartData() {
+  if (!canViewStatistics.value) return
   amountChartLoading.value = true
   try {
     const { startTime, endTime } = getDateRange()
@@ -162,6 +173,7 @@ async function fetchAmountChartData() {
 
 // 获取订单数量图表数据
 async function fetchSizeChartData() {
+  if (!canViewStatistics.value) return
   sizeChartLoading.value = true
   try {
     const { startTime, endTime } = getDateRange()
@@ -665,12 +677,23 @@ onActivated(async () => {
 </script>
 
 <template>
-  <el-tabs v-model="tenantScope">
+  <el-card v-if="managementLinks.length" shadow="never" class="mb-4">
+    <template #header>
+      <span class="text-base font-medium">本站权限管理</span>
+    </template>
+    <div class="flex flex-wrap gap-3">
+      <el-button v-for="item in managementLinks" :key="item.name" @click="router.push({ name: item.name })">
+        <Icon :icon="item.icon" class="mr-2" />{{ item.title }}
+      </el-button>
+    </div>
+  </el-card>
+  <el-empty v-if="!canViewStatistics" description="暂无首页统计权限，请联系本站管理员分配权限" />
+  <el-tabs v-if="canViewRelatedStatistics" v-model="tenantScope">
     <el-tab-pane label="本站" name="local" />
     <el-tab-pane label="关联的租户" name="related" />
   </el-tabs>
-  <LinkedTenantStatistics v-if="tenantScope === 'related'" />
-  <div v-show="tenantScope === 'local'" class="white-dashboard">
+  <LinkedTenantStatistics v-if="canViewRelatedStatistics && tenantScope === 'related'" />
+  <div v-if="canViewStatistics" v-show="tenantScope === 'local' || !canViewRelatedStatistics" class="white-dashboard">
     <el-alert v-if="dashboardFailed" title="统计数据加载失败，请刷新后重试" type="error" :closable="false" class="mb-4" />
     <!-- <el-row :gutter="16" class="mb-4">
       <el-col :xs="24" :sm="12">

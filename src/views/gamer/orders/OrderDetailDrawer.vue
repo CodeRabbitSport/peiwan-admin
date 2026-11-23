@@ -372,6 +372,7 @@ defineExpose({ open, refresh, close })
                           'categoryId',
                           'acceptorStatus',
                           'isRepeated',
+                          'productDesc',
                           'orderRemark',
                         ]
                     "

@@ -35,6 +35,11 @@ async function getList() {
     else {
       queryParams.walletId = props.walletId as any
     }
+    if (!queryParams.walletId) {
+      list.value = []
+      total.value = 0
+      return
+    }
     const data = await WalletTransactionApi.getWalletTransactionPage(queryParams)
     list.value = data.list
     total.value = data.total

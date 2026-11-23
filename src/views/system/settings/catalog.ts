@@ -90,6 +90,7 @@ export const CATEGORIES: Category[] = [
     ] },
     { id: 'service', name: '客服入口', fields: [
       text('siteConfigCustomerServiceLink', '客服链接', '客户端通用客服入口跳转地址'),
+      text('siteConfigMerchantCustomerServiceTitle', '商行咨询入口名称', '首页咨询入口的标题，建议 4 个字；留空显示“商行咨询”'),
       text('siteConfigMerchantCustomerServiceLink', '商行咨询专用客服链接', '仅用于首页商行咨询；小程序沿用企业微信企业 ID，留空使用通用客服'),
       text('siteConfigMiniProgramCustomerServiceCorpId', '企业微信企业 ID', '小程序客服主体，申请接单客服沿用此配置'),
       text('siteConfigMiniProgramCustomerServiceLink', '小程序企业微信客服链接', '小程序跳转企业微信客服的连接'),

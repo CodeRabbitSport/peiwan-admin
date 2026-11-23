@@ -29,6 +29,7 @@ export interface ServiceOrder {
   acceptTime: string | Dayjs // 接单时间
   productId?: number // 商品ID
   productName?: string // 商品名称
+  productDesc?: string // 商品描述
   productPicUrl: string // 商品图片URL
   productPrice?: number // 商品价格
   productCount?: number // 购买数量
