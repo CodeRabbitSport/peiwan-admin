@@ -219,6 +219,7 @@ onMounted(() => {
           <el-option label="提现" :value="2" />
           <el-option label="订单收入" :value="3" />
           <el-option label="支付" :value="4" />
+          <el-option label="后台充值" :value="25" />
         </el-select>
       </el-form-item>
       <el-form-item>
