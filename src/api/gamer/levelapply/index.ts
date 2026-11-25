@@ -31,6 +31,34 @@ export interface AdjustVoteCountReqVO {
   changeCount: number
 }
 
+export type AcceptorRankingMetric = 'balance' | 'depositBalance' | 'totalExperience' | 'totalExpense'
+  | 'todayAcceptAmount' | 'monthAcceptAmount' | 'totalAcceptAmount'
+
+export interface AcceptorRankingQuery {
+  pageNo: number
+  pageSize: number
+  levelType: 1 | 2
+  userId?: number
+  nickname?: string
+  sortField: AcceptorRankingMetric
+  sortOrder: 'asc' | 'desc'
+}
+
+/** 金额单位为分；积分与用户资料一致，为实际积分的100倍。 */
+export interface AcceptorRanking {
+  rank: number
+  userId: number
+  nickname: string
+  avatar?: string
+  balance: number
+  depositBalance: number
+  totalExperience: number
+  totalExpense: number
+  todayAcceptAmount: number
+  monthAcceptAmount: number
+  totalAcceptAmount: number
+}
+
 /** 打手数据统计（按接单人聚合，打手+陪玩全算） */
 export interface LevelApplyAcceptorStats {
   userId: number
@@ -73,6 +101,10 @@ export interface LevelApplyAcceptorStats {
 
 // 打手/陪玩等级申请 API
 export const LevelApplyApi = {
+  getAcceptorRankingPage: async (params: AcceptorRankingQuery): Promise<{ list: AcceptorRanking[], total: number }> => {
+    return await request.get({ url: '/gamer/level-apply/ranking-page', params })
+  },
+
   // 查询打手/陪玩等级申请分页
   getLevelApplyPage: async (params: any) => {
     return await request.get({ url: `/gamer/level-apply/page`, params })
