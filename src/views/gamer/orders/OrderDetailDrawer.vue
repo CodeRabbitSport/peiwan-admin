@@ -423,6 +423,15 @@ defineExpose({ open, refresh, close })
                     </div>
                   </div>
                 </section>
+                <section v-if="type === 'fighter' && order.productSpecId" class="detail-panel">
+                  <h3>商品规格</h3>
+                  <div class="allocation">
+                    <span>所选规格</span><strong>{{ order.productSpecName }}</strong>
+                  </div>
+                  <div class="allocation">
+                    <span>规格单件加价</span><strong>{{ orderMoney(order.productSpecExtraPrice) }}</strong>
+                  </div>
+                </section>
                 <section class="detail-panel">
                   <h3>支付信息</h3><div class="payment-summary">
                     <el-tag :type="order.payStatus === 1 ? 'success' : 'info'" effect="dark">
@@ -541,8 +550,9 @@ defineExpose({ open, refresh, close })
                   </p>
                 </div><div class="service-price">
                   <strong>{{ orderMoney(pricing?.unitPrice ?? order.productPrice) }}/{{ type === 'companion' ? '小时' : '件' }}</strong>
-                  <small class="block-secondary">{{ pricing ? '区服单价' : '基础单价' }}</small>
+                  <small class="block-secondary">{{ order.productSpecId ? '含规格与区服加价' : pricing ? '区服单价' : '基础单价' }}</small>
                   <small v-if="pricing" class="block-secondary">区服加价合计 {{ orderMoney(pricing.regionAmount) }}</small>
+                  <small v-if="order.productSpecId" class="block-secondary">{{ order.productSpecName }} · 单件加价 {{ orderMoney(order.productSpecExtraPrice) }}</small>
                 </div>
               </div>
             </section>

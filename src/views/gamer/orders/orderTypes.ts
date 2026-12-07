@@ -86,9 +86,11 @@ export function orderPricing(row: OrderRecord, type: OrderType) {
   }
   // 后端 FeeUtils.yuanToFen 截断到分，陪玩按相同规则还原基础小计。
   const baseAmount = Math.trunc(baseUnitPrice * quantity)
-  const regionAmount = total - baseAmount
+  const specAmount = type === 'fighter' ? Number(row.productSpecExtraPrice || 0) * quantity : 0
+  if (!Number.isFinite(specAmount) || specAmount < 0) return undefined
+  const regionAmount = total - baseAmount - specAmount
   if (regionAmount < 0) return undefined
-  return { unitPrice: Math.round(total / quantity), baseAmount, regionAmount }
+  return { unitPrice: Math.round(total / quantity), baseAmount, regionAmount, specAmount }
 }
 
 export function orderTime(value: any) {

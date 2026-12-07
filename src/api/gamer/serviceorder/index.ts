@@ -32,6 +32,9 @@ export interface ServiceOrder {
   productDesc?: string // 商品描述
   productPicUrl: string // 商品图片URL
   productPrice?: number // 商品价格
+  productSpecId?: string
+  productSpecName?: string
+  productSpecExtraPrice?: number // 下单时单件规格加价快照，单位分
   productCount?: number // 购买数量
   orderStatus?: number // 订单状态：0-待支付 1-已支付待接单 2-进行中 3-已完成 4-已取消 5-退款中 6-已退款
   totalAmount?: number // 订单总金额

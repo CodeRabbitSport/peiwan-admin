@@ -64,6 +64,8 @@ const formData = ref<any>({
   productDesc: undefined,
   productStock: undefined,
   productPrice: undefined,
+  specTitle: '选择规格',
+  specs: [],
   productLevel: undefined,
   productDetailCover: undefined,
   productMainCover: undefined,
@@ -305,6 +307,11 @@ async function open(type: string, id?: number) {
       formData.value.maxBuyNum ??= -1
       formData.value.dailyPurchaseLimit ??= 0
       formData.value.monthlyPurchaseLimit ??= 0
+      formData.value.specTitle = formData.value.specTitle?.trim() || '选择规格'
+      formData.value.specs = (formData.value.specs || []).map((spec: any) => ({
+        ...spec,
+        extraPrice: Number(spec.extraPrice || 0) / 100,
+      }))
       // 如果有分类ID和类型ID，设置级联选择器的值
       if (formData.value.categoryId && formData.value.typeId) {
         formData.value.categoryTypeValue = [formData.value.categoryId, formData.value.typeId]
@@ -405,6 +412,17 @@ async function submitForm() {
 
   updateOrderReceivingRegionData()
   updateDiscountData()
+  const specs = formData.value.specs || []
+  if (specs.some((spec: any) => !spec.name?.trim() || spec.extraPrice == null
+    || !Number.isFinite(Number(spec.extraPrice)) || Number(spec.extraPrice) < 0)) {
+    message.warning('请填写规格名称和有效加价，加价可以为0')
+    return
+  }
+  const specNames = specs.map((spec: any) => spec.name.trim())
+  if (new Set(specNames).size !== specNames.length) {
+    message.warning('规格名称不能重复')
+    return
+  }
   if (formData.value.orderReceivingStatus === true) {
     const regions = orderReceivingRegionFields.value
       .map(it => (it.region || '').trim())
@@ -436,6 +454,12 @@ async function submitForm() {
       ? submitData.productLevel.join(',')
       : submitData.productLevel,
     productPrice: yuanToFen(submitData.productPrice ?? 0),
+    specTitle: submitData.specTitle?.trim() || '选择规格',
+    specs: specs.map((spec: any) => ({
+      id: spec.id,
+      name: spec.name.trim(),
+      extraPrice: yuanToFen(spec.extraPrice),
+    })),
     virtualPrice: yuanToFen(submitData.virtualPrice ?? 0),
     linkedProductPrice: submitData.linkedProductPrice == null
       ? undefined
@@ -495,6 +519,8 @@ function resetForm() {
     productDesc: undefined,
     productStock: undefined,
     productPrice: undefined,
+    specTitle: '选择规格',
+    specs: [],
     productLevel: undefined,
     productDetailCover: undefined,
     productMainCover: undefined,
@@ -669,6 +695,42 @@ function initDiscountFields() {
           </el-form-item>
         </el-col>
       </el-row>
+
+      <el-divider content-position="left">
+        规格配置
+      </el-divider>
+      <el-form-item label="弹层标题">
+        <el-input v-model="formData.specTitle" placeholder="选择规格" maxlength="120" clearable />
+      </el-form-item>
+      <el-form-item label="商品规格">
+        <div class="w-full">
+          <div class="mb-3 text-sm text-[var(--el-text-color-secondary)]">
+            默认不配置规格，前台不显示。配置后下单单选，加价在商品价格上叠加，可以为0。
+          </div>
+          <el-table v-if="formData.specs?.length" :data="formData.specs" border>
+            <el-table-column label="规格名称" min-width="220">
+              <template #default="{ row }">
+                <el-input v-model="row.name" maxlength="120" placeholder="请输入规格名称" />
+              </template>
+            </el-table-column>
+            <el-table-column label="单件加价（元）" min-width="180">
+              <template #default="{ row }">
+                <el-input-number v-model="row.extraPrice" :min="0" :precision="2" class="!w-full" />
+              </template>
+            </el-table-column>
+            <el-table-column label="操作" width="80" align="center">
+              <template #default="{ $index }">
+                <el-button type="danger" link @click="formData.specs.splice($index, 1)">
+                  删除
+                </el-button>
+              </template>
+            </el-table-column>
+          </el-table>
+          <el-button class="mt-3" type="primary" plain @click="formData.specs.push({ name: '', extraPrice: 0 })">
+            添加规格
+          </el-button>
+        </div>
+      </el-form-item>
 
       <!-- 分类配置 -->
       <el-divider content-position="left">

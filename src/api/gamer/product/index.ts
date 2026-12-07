@@ -1,5 +1,11 @@
 import request from '@/config/axios'
 
+export interface ProductSpec {
+  id?: string
+  name: string
+  extraPrice: number // 单件加价，单位分，允许为0
+}
+
 /** 商品信息 */
 export interface Product {
   id: number // 主鍵
@@ -7,6 +13,8 @@ export interface Product {
   productDesc: string // 描述
   productStock: number // 商品库存(-1代表不限制)
   productPrice: number // 商品价格
+  specTitle?: string // 规格弹层标题
+  specs?: ProductSpec[] // 未配置时为空数组，前台单选
   productLevel: string // 商品等级
   productDetailCover: string // 详情图
   productMainCover: string // 主页图
