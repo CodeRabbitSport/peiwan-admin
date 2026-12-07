@@ -89,6 +89,7 @@ export const CATEGORIES: Category[] = [
       { key: 'notificationConfigOrderAcceptedGreeting', label: '接单欢迎语', desc: '接单后自动发到订单聊天的第一条消息，留空使用默认文案', type: 'textarea' },
     ] },
     { id: 'service', name: '客服入口', fields: [
+      { key: 'siteConfigEsportsSystemImages', label: '搭建同款电竞系统图片', desc: '显示在客户端「我的 → 搭建同款电竞系统」页面，按上传顺序展示', type: 'images' },
       text('siteConfigCustomerServiceLink', '客服链接', '客户端通用客服入口跳转地址'),
       text('siteConfigMerchantCustomerServiceTitle', '商行咨询入口名称', '首页咨询入口的标题，建议 4 个字；留空显示“商行咨询”'),
       text('siteConfigMerchantCustomerServiceLink', '商行咨询专用客服链接', '仅用于首页商行咨询；小程序沿用企业微信企业 ID，留空使用通用客服'),

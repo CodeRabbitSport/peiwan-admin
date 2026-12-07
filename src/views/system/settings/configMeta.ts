@@ -57,6 +57,7 @@ const tencent = (t: string): Meta => ({ title: t, group: APP, desc: `${t}，用�
 
 /** 原「系统配置」里有专门标题和分组的配置，沿用 systemconfig/index.vue 的 handleSave。其余键标题即键名。 */
 export const SYSTEM_META: Record<string, Meta> = {
+  siteConfigEsportsSystemImages: { title: '搭建同款电竞系统图片', group: SITE, desc: '客户端「我的 → 搭建同款电竞系统」页面展示的图片列表' },
   notificationConfigIsOrderSubscribeSupported: { title: '启用订单订阅通知', group: NOTICE, desc: '开启后，用户支付订单时请求微信订阅授权' },
   notificationConfigOrderSubscribeTemplateCode: { title: '模板编码', group: NOTICE, desc: '订单被接单或开始服务后的微信公众号订阅通知模板' },
   notificationConfigOrderAcceptedGreeting: { title: '接单欢迎语', group: NOTICE, desc: '接单后以接单人身份在订单聊天中自动发送的第一条消息，留空使用默认文案' },

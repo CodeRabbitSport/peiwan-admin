@@ -5,8 +5,10 @@ import { LevelApply_batchUpdateAllUsersServiceStatus } from '@/api/gamer/levelap
 import { SystemConfigApi } from '@/api/gamer/systemconfig'
 import { getTenant } from '@/api/system/tenant'
 import UploadImg from '@/components/UploadFile/src/UploadImg.vue'
+import UploadImgs from '@/components/UploadFile/src/UploadImgs.vue'
 import { getTenantId, getVisitTenantId } from '@/utils/auth'
 
+import { normalizeCarousel } from '../settings/format'
 import AliyunRealNameConfig from './components/AliyunRealNameConfig.vue'
 
 defineOptions({ name: 'SystemConfig' })
@@ -28,6 +30,7 @@ const KEYS = {
   // 话题配置
   HOT_TOPIC_LIST: 'topicConfigHotTopicList',
   CUSTOMER_SERVICE_LINK: 'siteConfigCustomerServiceLink',
+  ESPORTS_SYSTEM_IMAGES: 'siteConfigEsportsSystemImages',
   MERCHANT_CUSTOMER_SERVICE_LINK: 'siteConfigMerchantCustomerServiceLink',
   MERCHANT_CUSTOMER_SERVICE_TITLE: 'siteConfigMerchantCustomerServiceTitle',
   MINI_PROGRAM_CUSTOMER_SERVICE_CORP_ID: 'siteConfigMiniProgramCustomerServiceCorpId',
@@ -169,6 +172,7 @@ const formData = reactive<any>({
   iosVirtualPaymentFeeRate: 0,
   tencentAttributionEnabled: false,
   siteConfigCustomerServiceLink: '',
+  siteConfigEsportsSystemImages: [] as string[],
   siteConfigMerchantCustomerServiceLink: '',
   siteConfigMerchantCustomerServiceTitle: '商行咨询',
   siteConfigMiniProgramCustomerServiceCorpId: '',
@@ -478,6 +482,9 @@ async function loadAll() {
         case KEYS.CUSTOMER_SERVICE_LINK:
           formData.siteConfigCustomerServiceLink = String(item.configValue || '')
           break
+        case KEYS.ESPORTS_SYSTEM_IMAGES:
+          formData.siteConfigEsportsSystemImages = normalizeCarousel(item.configValue)
+          break
         case KEYS.MERCHANT_CUSTOMER_SERVICE_LINK:
           formData.siteConfigMerchantCustomerServiceLink = String(item.configValue || '')
           break
@@ -783,6 +790,7 @@ async function handleSave(key: KeyName, type: 'json' | 'number' | 'boolean' | 'p
     }
     const copywritingTitle = copywritingTitleMap[key]
     const customerServiceTitleMap: Partial<Record<KeyName, string>> = {
+      [KEYS.ESPORTS_SYSTEM_IMAGES]: '搭建同款电竞系统图片',
       [KEYS.MERCHANT_CUSTOMER_SERVICE_TITLE]: '商行咨询入口名称',
       [KEYS.MERCHANT_CUSTOMER_SERVICE_LINK]: '商行咨询专用客服链接',
       [KEYS.MINI_PROGRAM_CUSTOMER_SERVICE_CORP_ID]: '小程序跳转企业微信客服企业ID',
@@ -849,13 +857,15 @@ async function handleSave(key: KeyName, type: 'json' | 'number' | 'boolean' | 'p
     if (customerServiceTitle) {
       params.configGroupKey = 'siteConfig'
       params.configGroupName = '站点配置'
-      params.description = key === KEYS.MERCHANT_CUSTOMER_SERVICE_TITLE
-        ? '首页咨询入口的标题，建议 4 个字；留空显示“商行咨询”'
-        : key === KEYS.MERCHANT_CUSTOMER_SERVICE_LINK
-          ? '仅用于首页商行咨询；H5 直接跳转，小程序沿用通用企业微信企业 ID，留空使用通用客服'
-          : key === KEYS.MINI_PROGRAM_APPLY_CUSTOMER_SERVICE_LINK
-            ? '仅控制小程序申请陪玩页海报按钮，企业 ID 沿用通用小程序企业微信客服配置'
-            : '微信小程序打开企业微信客服所需配置'
+      params.description = key === KEYS.ESPORTS_SYSTEM_IMAGES
+        ? '客户端「我的 → 搭建同款电竞系统」页面展示的图片列表'
+        : key === KEYS.MERCHANT_CUSTOMER_SERVICE_TITLE
+          ? '首页咨询入口的标题，建议 4 个字；留空显示“商行咨询”'
+          : key === KEYS.MERCHANT_CUSTOMER_SERVICE_LINK
+            ? '仅用于首页商行咨询；H5 直接跳转，小程序沿用通用企业微信企业 ID，留空使用通用客服'
+            : key === KEYS.MINI_PROGRAM_APPLY_CUSTOMER_SERVICE_LINK
+              ? '仅控制小程序申请陪玩页海报按钮，企业 ID 沿用通用小程序企业微信客服配置'
+              : '微信小程序打开企业微信客服所需配置'
     }
     if (tencentAttributionTitle) {
       params.configGroupKey = 'appConfig'
@@ -1138,6 +1148,19 @@ onMounted(() => {
                 <h4>站点链接</h4>
               </div>
               <div class="config-fields config-fields--two">
+                <div class="config-field">
+                  <div class="config-field-label">
+                    <strong>搭建同款电竞系统图片</strong>
+                    <small>在客户端「我的 → 搭建同款电竞系统」中按上传顺序展示</small>
+                  </div>
+                  <UploadImgs
+                    v-model="formData.siteConfigEsportsSystemImages"
+                    :disabled="savingKeys.has(KEYS.ESPORTS_SYSTEM_IMAGES)"
+                    height="80px"
+                    width="120px"
+                    @update:model-value="(value) => handleSave(KEYS.ESPORTS_SYSTEM_IMAGES, 'json', value)"
+                  />
+                </div>
                 <div class="config-field">
                   <div class="config-field-label">
                     <strong>客服链接</strong>
