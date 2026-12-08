@@ -76,6 +76,19 @@ const refundSummary = computed(() => {
   if (state === '退款中') return { title: '退款处理中', description: row.refundApplyReason || '退款尚未完成，请等待处理结果。' }
   return { title: '暂无退款申请', description: '本单尚未进入退款流程。' }
 })
+const compensationRecords = computed(() => (order.value?.compensationRecords || order.value?.acceptorList || [])
+  .filter(item => Number(item.cancelCompensationAmount) > 0))
+const compensationStatus = computed(() => (({ 0: '待处理', 1: '已发放给完单打手', 2: '已转入老板钻石余额' } as Record<number, string>)[Number(order.value?.compensationStatus || 0)] || '待处理'))
+const activeAcceptors = computed(() => {
+  const people = order.value?.acceptorList || []
+  if (props.type !== 'fighter') return people
+  return people.filter(person => person.acceptorStatus == null || person.acceptorStatus === 2)
+    .slice()
+    .sort((a, b) => Number(a.id) - Number(b.id))
+})
+const totalAcceptorIncome = computed(() => Number(order.value?.acceptorAmount || 0)
+  + (props.type === 'fighter' ? Number(order.value?.compensationAmount || 0) : 0))
+
 const moneyTiles = computed(() => {
   const row = order.value
   if (!row) return []
@@ -223,14 +236,13 @@ async function copyOrderNo() {
   }
 }
 function acceptorShare(acceptor: any, index: number) {
-  if (acceptor.acceptorAmount != null) return acceptor.acceptorAmount
   const row = order.value
-  if (!row?.acceptorList?.length || row.acceptorAmount == null) return undefined
-  const total = Number(row.acceptorAmount)
-  return (
-    Math.floor(total / row.acceptorList.length)
-    + (index === 0 ? total % row.acceptorList.length : 0)
-  )
+  if (acceptor.acceptorAmount != null && (props.type === 'companion' || acceptor.completeTime || row?.confirmTime))
+    return acceptor.acceptorAmount
+  if (!activeAcceptors.value.length || row?.acceptorAmount == null) return undefined
+  const total = totalAcceptorIncome.value
+  const count = activeAcceptors.value.length
+  return Math.floor(total / count) + (props.type === 'companion' ? index === 0 ? total % count : 0 : index < total % count ? 1 : 0)
 }
 function operatorLabel(value: number) {
   return (
@@ -405,7 +417,7 @@ defineExpose({ open, refresh, close })
                         </el-button><small>用户 ID {{ order.userId ?? '—' }}</small><small v-if="order.mobile">{{ order.mobile }}</small>
                       </div>
                     </div><div class="worker-list">
-                      <div v-for="(acceptor, index) in order.acceptorList" :key="acceptor.id" class="person-card">
+                      <div v-for="(acceptor, index) in activeAcceptors" :key="acceptor.id" class="person-card">
                         <button type="button" class="person-avatar-button" :disabled="!!order.relatedOrder || !acceptor.acceptorId" :aria-label="`查看接单人 ${acceptor.nickname || acceptor.acceptorId} 的资料`" @click="emit('user', acceptor.acceptorId!)">
                           <el-avatar :src="acceptor.avatar">
                             <Icon icon="ep:headset" />
@@ -417,7 +429,7 @@ defineExpose({ open, refresh, close })
                           </el-button><small>用户 ID {{ acceptor.acceptorId }}</small>
                         </div>
                       </div>
-                      <div v-if="!order.acceptorList?.length" class="person-card">
+                      <div v-if="!activeAcceptors.length" class="person-card">
                         <el-avatar><Icon icon="ep:headset" /></el-avatar><div><small>{{ type === 'companion' ? '陪玩 / 队长' : '打手' }}</small><strong>未接单</strong><small>等待分配服务人员</small></div>
                       </div>
                     </div>
@@ -515,6 +527,27 @@ defineExpose({ open, refresh, close })
               /><p class="allocation-note">
                 此处为订单记录的分配金额，实际到账以资金流水为准。
               </p>
+            </section><section v-if="type === 'fighter' && Number(order.compensationAmount) > 0" class="detail-panel">
+              <h3>炸单补偿</h3>
+              <div class="allocation">
+                <span>原打手佣金</span><strong>{{ orderMoney(order.acceptorAmount) }}</strong>
+              </div>
+              <div class="allocation">
+                <span>累计补偿（不抽成）</span><strong>{{ orderMoney(order.compensationAmount) }}</strong>
+              </div>
+              <div v-if="order.compensationStatus !== 2" class="allocation">
+                <span>完单打手总佣金</span><strong>{{ orderMoney(totalAcceptorIncome) }}</strong>
+              </div>
+              <div class="allocation">
+                <span>补偿状态</span><strong>{{ compensationStatus }}</strong>
+              </div>
+              <p class="allocation-note">
+                {{ order.compensationStatus === 2 ? `已额外转入老板钻石余额 ${(Number(order.compensationAmount) / 100).toFixed(2)}钻，原支付款退款金额单独记录。` : '完单时补偿全额另加，多人平分；退款成功后补偿转入老板钻石余额，原支付款按原渠道退回。' }}
+              </p>
+              <div v-for="record in compensationRecords" :key="record.id" class="allocation">
+                <span>{{ record.nickname || `用户 ${record.acceptorId}` }}<small class="block-secondary">{{ orderTime(record.cancelTime) }} · 已扣款</small></span>
+                <strong>{{ orderMoney(record.cancelCompensationAmount) }}</strong>
+              </div>
             </section><section class="detail-panel">
               <h3>优惠券关联</h3><OrderFacts
                 :row="order"
@@ -558,7 +591,7 @@ defineExpose({ open, refresh, close })
             </section>
             <section class="detail-panel">
               <h3>接单人员</h3>
-              <table v-if="order.acceptorList?.length" class="acceptor-table">
+              <table v-if="activeAcceptors.length" class="acceptor-table">
                 <colgroup><col class="acceptor-col-person"><col class="acceptor-col-tenant"><col class="acceptor-col-time"><col class="acceptor-col-time"><col class="acceptor-col-amount"></colgroup>
                 <thead>
                   <tr>
@@ -568,7 +601,7 @@ defineExpose({ open, refresh, close })
                   </tr>
                 </thead>
                 <tbody>
-                  <tr v-for="(acceptor, index) in order.acceptorList" :key="acceptor.id">
+                  <tr v-for="(acceptor, index) in activeAcceptors" :key="acceptor.id">
                     <td>
                       <div class="acceptor-person">
                         <button type="button" class="person-avatar-button" :disabled="!!order.relatedOrder || !acceptor.acceptorId" :aria-label="`查看接单人 ${acceptor.nickname || acceptor.acceptorId} 的资料`" @click="emit('user', acceptor.acceptorId!)">
@@ -587,6 +620,7 @@ defineExpose({ open, refresh, close })
                     <td><time>{{ orderTime(acceptor.completeTime || order.completeTime) }}</time></td>
                     <td class="amount-cell">
                       {{ orderMoney(acceptorShare(acceptor, index)) }}
+                      <small v-if="Number(acceptor.compensationIncome) > 0" class="block-secondary">含炸单补偿 {{ orderMoney(acceptor.compensationIncome) }}</small>
                     </td>
                   </tr>
                 </tbody>

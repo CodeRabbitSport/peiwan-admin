@@ -3,6 +3,10 @@ import type { Dayjs } from 'dayjs'
 import request from '@/config/axios'
 
 export interface ServiceOrderAcceptorView {
+  cancelCompensationAmount?: number
+  compensationIncome?: number
+  acceptorStatus?: number
+  cancelTime?: string | Dayjs
   acceptorTenantId?: number
   acceptorTenantName?: string
   id: number // 接单记录 ID
@@ -18,6 +22,9 @@ export interface ServiceOrderAcceptorView {
 
 /** 用户订单信息 */
 export interface ServiceOrder {
+  compensationRecords?: ServiceOrderAcceptorView[]
+  compensationAmount?: number // 累计炸单补偿，单位分，不计入买家支付金额
+  compensationStatus?: number // 0待处理，1已发放给完单打手，2已转入老板钻石余额
   orderTenantId?: number
   orderTenantName?: string
   relatedOrder?: boolean

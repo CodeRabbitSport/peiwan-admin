@@ -114,6 +114,9 @@ function getCategoryInfo(category: number) {
     25: { label: '后台充值/扣减余额', type: 'warning' },
     35: { label: '支付退款', type: 'info' },
     46: { label: '收到礼物收入', type: 'success' },
+    66: { label: '炸单补偿扣款', type: 'danger' },
+    67: { label: '炸单补偿收入', type: 'success' },
+    68: { label: '退款补偿转钻石', type: 'info' },
   }
   return categoryMap[category] || { label: '未知', type: 'info' }
 }
@@ -220,6 +223,9 @@ onMounted(() => {
           <el-option label="订单收入" :value="3" />
           <el-option label="支付" :value="4" />
           <el-option label="后台充值" :value="25" />
+          <el-option label="炸单补偿扣款" :value="66" />
+          <el-option label="炸单补偿收入" :value="67" />
+          <el-option label="退款补偿转钻石" :value="68" />
         </el-select>
       </el-form-item>
       <el-form-item>
