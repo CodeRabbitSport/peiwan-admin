@@ -4,9 +4,10 @@ import { GiftApi } from '@/api/gamer/gift'
 import type { GiftOrder } from '@/api/gamer/giftorder'
 import { GiftOrderApi } from '@/api/gamer/giftorder'
 import { fenToYuan } from '@/utils'
-import { dateFormatter } from '@/utils/formatTime'
+import { dateFormatter, formatDate } from '@/utils/formatTime'
 
 import GiftOrderForm from './GiftOrderForm.vue'
+import GiftOrderRefundDialog from './GiftOrderRefundDialog.vue'
 
 /** 礼物赠送订单 列表 */
 defineOptions({ name: 'GiftOrder' })
@@ -30,6 +31,31 @@ function paymentStatus(status?: number) {
   return paymentStatuses.find(item => item.value === value) || { label: '未知状态', type: 'info' as const }
 }
 
+const refundStatuses = [
+  { value: -1, label: '未申请', type: 'info' },
+  { value: 0, label: '退款中', type: 'warning' },
+  { value: 10, label: '已退款', type: 'success' },
+  { value: 20, label: '退款失败', type: 'danger' },
+] as const
+const refundVisible = shallowRef(false)
+const refundOrder = shallowRef<GiftOrder | null>(null)
+
+function refundStatus(order: GiftOrder) {
+  const value = [2, 20].includes(Number(order.payStatus)) || order.refundStatus === 10
+    ? 10
+    : order.refundStatus === 20 ? 20 : order.refundApplyTime || order.payRefundId ? 0 : -1
+  return refundStatuses.find(item => item.value === value)!
+}
+
+function canRefund(order: GiftOrder) {
+  return [1, 10].includes(Number(order.payStatus)) && [-1, 20].includes(refundStatus(order).value)
+}
+
+function openRefund(order: GiftOrder) {
+  refundOrder.value = order
+  refundVisible.value = true
+}
+
 const queryParams = reactive({
   pageNo: 1,
   pageSize: 10,
@@ -40,7 +66,7 @@ const queryParams = reactive({
   payStatus: undefined as number | undefined,
   payChannelCode: undefined,
   payOrderId: undefined,
-  refundStatus: undefined,
+  refundStatus: undefined as number | undefined,
   payRefundId: undefined,
   bizType: undefined,
   createTime: [],
@@ -205,6 +231,12 @@ onMounted(() => {
         </el-select>
       </el-form-item>
 
+      <el-form-item label="退款状态" prop="refundStatus">
+        <el-select v-model="queryParams.refundStatus" placeholder="全部退款状态" clearable class="!w-[180px]" @change="handleQuery">
+          <el-option v-for="status in refundStatuses" :key="status.value" :label="status.label" :value="status.value" />
+        </el-select>
+      </el-form-item>
+
       <el-form-item>
         <el-button @click="handleQuery">
           <Icon icon="ep:search" class="mr-[5px]" /> 搜索
@@ -234,6 +266,24 @@ onMounted(() => {
           <el-tag :type="paymentStatus(row.payStatus).type">
             {{ paymentStatus(row.payStatus).label }}
           </el-tag>
+        </template>
+      </el-table-column>
+      <el-table-column label="退款信息" align="center" width="190">
+        <template #default="{ row }">
+          <el-tag :type="refundStatus(row).type">
+            {{ refundStatus(row).label }}
+          </el-tag>
+          <template v-if="refundStatus(row).value !== -1">
+            <div class="mt-[4px] text-[12px]">
+              已退 {{ fenToYuan(row.refundAmount || 0) }}元
+            </div>
+            <div v-if="row.refundTime" class="text-[12px]">
+              {{ formatDate(new Date(row.refundTime)) }}
+            </div>
+            <div v-if="row.refundApplyReason" class="text-[12px]">
+              原因：{{ row.refundApplyReason }}
+            </div>
+          </template>
         </template>
       </el-table-column>
       <el-table-column label="赠送人ID" align="center" prop="senderId" />
@@ -274,6 +324,14 @@ onMounted(() => {
         :formatter="dateFormatter"
         width="180px"
       />
+      <el-table-column label="操作" fixed="right" align="center" width="115">
+        <template #default="{ row }">
+          <el-button v-if="canRefund(row)" v-hasPermi="['gamer:gift-order:refund']" link type="danger" @click="openRefund(row)">
+            {{ refundStatus(row).value === 20 ? '重试退款' : '退款' }}
+          </el-button>
+          <span v-else>{{ refundStatus(row).value === 0 ? '退款处理中' : '—' }}</span>
+        </template>
+      </el-table-column>
       <!-- <el-table-column label="操作" align="center" min-width="120px">
         <template #default="scope">
           <el-button
@@ -306,4 +364,5 @@ onMounted(() => {
 
   <!-- 表单弹窗：添加/修改 -->
   <GiftOrderForm ref="formRef" @success="getList" />
+  <GiftOrderRefundDialog v-model="refundVisible" :order="refundOrder" @success="getList" />
 </template>
