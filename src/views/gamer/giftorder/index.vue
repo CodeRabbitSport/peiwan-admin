@@ -18,6 +18,18 @@ const loading = ref(true) // 列表的加载中
 const list = ref<GiftOrder[]>([]) // 列表的数据
 const total = ref(0) // 列表的总页数
 const giftList = ref<Gift[]>([]) // 礼物列表
+const paymentStatuses = [
+  { value: 0, label: '未支付', type: 'info' },
+  { value: 10, label: '已支付', type: 'success' },
+  { value: 2, label: '已退款', type: 'warning' },
+  { value: 30, label: '已关闭', type: 'danger' },
+] as const
+
+function paymentStatus(status?: number) {
+  const value = status === 1 ? 10 : status === 20 ? 2 : status
+  return paymentStatuses.find(item => item.value === value) || { label: '未知状态', type: 'info' as const }
+}
+
 const queryParams = reactive({
   pageNo: 1,
   pageSize: 10,
@@ -25,7 +37,7 @@ const queryParams = reactive({
   senderId: undefined,
   receiverId: undefined,
   giftId: undefined,
-  payStatus: undefined,
+  payStatus: undefined as number | undefined,
   payChannelCode: undefined,
   payOrderId: undefined,
   refundStatus: undefined,
@@ -176,6 +188,23 @@ onMounted(() => {
         </el-select>
       </el-form-item>
 
+      <el-form-item label="支付状态" prop="payStatus">
+        <el-select
+          v-model="queryParams.payStatus"
+          placeholder="全部支付状态"
+          clearable
+          class="!w-[180px]"
+          @change="handleQuery"
+        >
+          <el-option
+            v-for="status in paymentStatuses"
+            :key="status.value"
+            :label="status.label"
+            :value="status.value"
+          />
+        </el-select>
+      </el-form-item>
+
       <el-form-item>
         <el-button @click="handleQuery">
           <Icon icon="ep:search" class="mr-[5px]" /> 搜索
@@ -200,6 +229,13 @@ onMounted(() => {
       <el-table-column type="selection" width="55" />
       <el-table-column label="ID" align="center" prop="id" />
       <el-table-column label="订单编号" align="center" prop="orderNo" />
+      <el-table-column label="支付状态" align="center" prop="payStatus" width="110">
+        <template #default="{ row }">
+          <el-tag :type="paymentStatus(row.payStatus).type">
+            {{ paymentStatus(row.payStatus).label }}
+          </el-tag>
+        </template>
+      </el-table-column>
       <el-table-column label="赠送人ID" align="center" prop="senderId" />
       <el-table-column label="赠送人昵称" align="center" prop="senderNickname" width="120px" />
       <el-table-column label="被赠送人ID" align="center" prop="receiverId" width="120px" />
@@ -225,7 +261,7 @@ onMounted(() => {
           <div style="line-height: 1.8;">
             <div>总金额: {{ fenToYuan(scope.row.totalAmount) }}</div>
             <!-- <div>优惠金额: {{ fenToYuan(scope.row.couponAmount) }}</div> -->
-            <div>实付: {{ fenToYuan(scope.row.actualAmount) }}</div>
+            <div>{{ [1, 2, 10, 20].includes(scope.row.payStatus) ? '实付' : '应付' }}: {{ fenToYuan(scope.row.actualAmount) }}</div>
             <div>抽成: {{ fenToYuan(scope.row.platformFee) }}</div>
           </div>
         </template>

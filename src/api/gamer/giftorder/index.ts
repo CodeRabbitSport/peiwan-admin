@@ -17,7 +17,7 @@ export interface GiftOrder {
           actualAmount?: number; // 实际支付金额，单位：分
           platformFee?: number; // 平台抽成费用，单位：分
           expireTime?: string | Dayjs; // 订单过期时间
-          payStatus?: number; // 支付状态：0-未支付 1-已支付 2-已退款
+          payStatus?: number; // 支付状态：0-未支付 10-已支付 2-已退款 30-已关闭，兼容旧值1/20
           payTime: string | Dayjs; // 支付时间
           payChannelCode: string; // 支付渠道编码
           payOrderId: number; // 支付订单ID
