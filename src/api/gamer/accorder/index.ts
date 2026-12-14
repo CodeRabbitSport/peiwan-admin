@@ -43,6 +43,7 @@ export interface AccOrder {
   startTimeForCustomer: string | Dayjs // 订单开始执行时间(用户确认开始服务时间)
   completeTime: string | Dayjs // 接单人完成时间(状态变为3时记录)
   completeVoucher: string // 结单凭证
+  completeRejectReason?: string // 结单驳回原因
   confirmTime: string | Dayjs // 用户确认完成时间(状态变为4时记录)
   expireTime?: string | Dayjs // 订单过期时间(支付)
   payStatus?: number // 支付状态：0-未支付 1-已支付 2-已退款

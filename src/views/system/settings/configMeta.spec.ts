@@ -39,4 +39,13 @@ describe('buildSaveParams', () => {
     expect(buildSaveParams('serviceConfigWithdrawFeeRate', '', {}).configValue).toBe('')
     expect(buildSaveParams('serviceConfigWithdrawFeeRate', 0.6, {}).configValue).toBe('0.6')
   })
+
+  it('开放订单接口 IP 白名单归属站点配置分组', () => {
+    expect(buildSaveParams('siteConfigPublicOrderIpWhitelist', '1.2.3.4\n10.0.0.0/8', {})).toMatchObject({
+      title: '开放订单接口 IP 白名单',
+      configGroupKey: 'siteConfig',
+      configGroupName: '站点配置',
+      configValue: '1.2.3.4\n10.0.0.0/8',
+    })
+  })
 })

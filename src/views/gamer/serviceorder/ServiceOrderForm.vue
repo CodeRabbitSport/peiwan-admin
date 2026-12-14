@@ -140,6 +140,8 @@ function formatOrderStatus(orderStatus: number) {
       return { text: '退款中', type: 'danger' }
     case 5:
       return { text: '已退款', type: 'warning' }
+    case 6:
+      return { text: '存单中', type: 'info' }
     default:
       return { text: '未知', type: 'info' }
   }

@@ -3,6 +3,8 @@ import request from '@/config/axios'
 export interface OrderVO {
   id: number
   merchantId: number
+  tenantId?: number
+  tenantName?: string
   appId: number
   channelId: number
   channelCode: string

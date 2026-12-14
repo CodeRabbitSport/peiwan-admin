@@ -7,6 +7,12 @@
       <el-descriptions-item label="支付单号">
         <el-tag type="warning" size="small" v-if="detailData.no">{{ detailData.no }}</el-tag>
       </el-descriptions-item>
+      <el-descriptions-item label="所属商户">
+        {{ detailData.tenantName || '-' }}
+      </el-descriptions-item>
+      <el-descriptions-item label="商户编号">
+        {{ detailData.tenantId ?? '-' }}
+      </el-descriptions-item>
       <el-descriptions-item label="应用编号">{{ detailData.appId }}</el-descriptions-item>
       <el-descriptions-item label="应用名称">{{ detailData.appName }}</el-descriptions-item>
       <el-descriptions-item label="支付状态">
@@ -79,12 +85,16 @@ defineOptions({ name: 'PayOrderDetail' })
 const dialogVisible = ref(false) // 弹窗的是否展示
 const detailLoading = ref(false) // 表单的加载中
 const detailData = ref({
+  tenantId: undefined as number | undefined,
+  tenantName: '',
   extension: {}
 })
 
 /** 打开弹窗 */
 const open = async (id: number) => {
   dialogVisible.value = true
+  detailData.value.tenantId = undefined
+  detailData.value.tenantName = ''
   // 设置数据
   detailLoading.value = true
   try {

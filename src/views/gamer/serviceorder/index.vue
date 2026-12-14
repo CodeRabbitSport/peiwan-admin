@@ -29,6 +29,7 @@ import OrderConversationMessage from '@/views/gamer/orderconversationmessage/ind
 
 import OrderDetailDrawer from '../orders/OrderDetailDrawer.vue'
 import OrderListTable from '../orders/OrderListTable.vue'
+import OrderRejectCompleteDialog from '../orders/OrderRejectCompleteDialog.vue'
 import OrderRemarkDialog from '../orders/OrderRemarkDialog.vue'
 import UserInfoViewDialog from '../userinfo/UserInfoViewDialog.vue'
 
@@ -37,6 +38,7 @@ defineOptions({ name: 'ServiceOrder' })
 
 const detailRef = ref<InstanceType<typeof OrderDetailDrawer>>()
 const remarkRef = ref<InstanceType<typeof OrderRemarkDialog>>()
+const rejectCompleteRef = ref<InstanceType<typeof OrderRejectCompleteDialog>>()
 const message = useMessage() // 消息弹窗
 const { t } = useI18n() // 国际化
 
@@ -75,6 +77,7 @@ const queryParams = reactive<any>({
   pageNo: 1,
   pageSize: 10,
   orderNo: undefined,
+  orderRemark: undefined,
   isRepeated: undefined,
   userId: undefined,
   acceptorId: undefined,
@@ -115,6 +118,7 @@ const orderStatusOptions = [
   { label: '已取消', value: 3 },
   { label: '退款中', value: 4 },
   { label: '已退款', value: 5 },
+  { label: '存单中', value: 6 },
 ]
 const payStatusOptions = [
   { label: '未支付', value: 0 },
@@ -272,6 +276,9 @@ async function handleOrderAction(action: OrderAction, row: OrderRecord) {
     case 'complete':
       await handleAuditOrderComplete(row)
       break
+    case 'rejectComplete':
+      rejectCompleteRef.value?.open(row)
+      break
     case 'review':
       openRefundDialog(row)
       break
@@ -414,8 +421,8 @@ function openAssignPicker(row: ServiceOrder) {
 }
 
 function openTransferPicker(row: ServiceOrder) {
-  if (row.orderStatus !== 1) {
-    message.warning('仅订单状态为进行中时可转单')
+  if (![1, 6].includes(row.orderStatus!)) {
+    message.warning('仅订单状态为进行中或者存单时可转单')
     return
   }
   currentPickerOrderId.value = row.id
@@ -558,6 +565,14 @@ async function openOrderConversationByOrderId(row: ServiceOrder) {
             @keyup.enter="handleQuery"
           />
         </el-form-item>
+        <el-form-item label="下单备注" prop="orderRemark">
+          <el-input
+            v-model="queryParams.orderRemark"
+            placeholder="请输入下单备注" aria-label="下单备注" clearable
+            class="!w-[240px]"
+            @keyup.enter="handleQuery"
+          />
+        </el-form-item>
         <el-form-item label="用户ID" prop="userId">
           <UserSelectInput
             v-model="queryParams.userId"
@@ -588,6 +603,7 @@ async function openOrderConversationByOrderId(row: ServiceOrder) {
             <el-option label="已取消" :value="3" />
             <el-option label="退款中" :value="4" />
             <el-option label="已退款" :value="5" />
+            <el-option label="存单中" :value="6" />
           </el-select>
         </el-form-item>
         <el-form-item label="支付状态" prop="payStatus">
@@ -717,6 +733,7 @@ async function openOrderConversationByOrderId(row: ServiceOrder) {
   />
 
   <OrderRemarkDialog ref="remarkRef" type="fighter" @success="refreshAfterAction" />
+  <OrderRejectCompleteDialog ref="rejectCompleteRef" type="fighter" @success="refreshAfterAction" />
   <OrderSmsDialog ref="smsDialogRef" />
 
   <!-- 指定接单人弹窗 -->

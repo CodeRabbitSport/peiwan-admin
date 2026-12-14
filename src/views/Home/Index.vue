@@ -21,14 +21,8 @@ import ProductSalesRank from './components/ProductSalesRank.vue'
 defineOptions({ name: 'Dashboard' })
 
 const tenantScope = shallowRef('local')
-const router = useRouter()
 const canViewStatistics = computed(() => checkPermi(['gamer:statics:query']))
 const canViewRelatedStatistics = computed(() => canViewStatistics.value && checkPermi(['gamer:service-order:query']))
-const managementLinks = computed(() => [
-  { name: 'SystemUser', title: '用户与角色分配', permission: 'system:user:query', icon: 'ep:user' },
-  { name: 'SystemRole', title: '角色与权限', permission: 'system:role:query', icon: 'ep:lock' },
-  { name: 'SystemMenu', title: '菜单管理', permission: 'system:menu:query', icon: 'ep:menu' },
-].filter(item => checkPermi([item.permission]) && router.hasRoute(item.name)))
 
 const message = useMessage()
 
@@ -677,7 +671,7 @@ onActivated(async () => {
 </script>
 
 <template>
-  <el-card v-if="managementLinks.length" shadow="never" class="mb-4">
+  <!-- <el-card v-if="managementLinks.length" shadow="never" class="mb-4">
     <template #header>
       <span class="text-base font-medium">本站权限管理</span>
     </template>
@@ -686,7 +680,7 @@ onActivated(async () => {
         <Icon :icon="item.icon" class="mr-2" />{{ item.title }}
       </el-button>
     </div>
-  </el-card>
+  </el-card> -->
   <el-empty v-if="!canViewStatistics" description="暂无首页统计权限，请联系本站管理员分配权限" />
   <el-tabs v-if="canViewRelatedStatistics" v-model="tenantScope">
     <el-tab-pane label="本站" name="local" />
@@ -932,9 +926,6 @@ onActivated(async () => {
       </el-col>
     </el-row> -->
 
-    <OrderCountStatistics :rows="dashboardData.orderCountStatistics || []" :loading="dashboardLoading" />
-    <ProductSalesRank :start-time="selectedDateRange.startTime" :end-time="selectedDateRange.endTime" />
-
     <!-- 统一的筛选器 -->
     <el-card shadow="never" class="mb-4">
       <div class="flex flex-wrap items-center gap-4">
@@ -987,6 +978,8 @@ onActivated(async () => {
         </el-button>
       </div>
     </el-card>
+    <OrderCountStatistics :rows="dashboardData.orderCountStatistics || []" :loading="dashboardLoading" />
+    <ProductSalesRank :start-time="selectedDateRange.startTime" :end-time="selectedDateRange.endTime" />
 
     <!-- 订单金额趋势图表 -->
     <el-card shadow="never" class="mb-4" :loading="amountChartLoading">

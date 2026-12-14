@@ -52,6 +52,7 @@ const formData = ref<Partial<LevelConfig>>({
   dailyOrderLimit: undefined,
   newOrderDelaySeconds: undefined,
   withdrawalFeeRate: undefined,
+  dailyWithdrawalLimit: 1,
   orderFeeUnfreezeSeconds: undefined,
   rewardCommissionRate: undefined,
   canCancelOrder: true, // 默认值
@@ -108,6 +109,7 @@ const formRules = computed(() => ({
   dailyOrderLimit: [{ required: true, message: '每日接单数不能为空', trigger: 'blur' }],
   newOrderDelaySeconds: [{ required: true, message: '延迟接单时间不能为空', trigger: 'blur' }],
   withdrawalFeeRate: [{ required: true, message: '提现手续费不能为空', trigger: 'blur' }],
+  dailyWithdrawalLimit: [{ required: true, type: 'integer', min: 0, message: '每日提现次数必须为非负整数', trigger: 'change' }],
   orderFeeUnfreezeSeconds: [{ required: true, message: '服务费解冻时间不能为空', trigger: 'blur' }],
   rewardCommissionRate: [{ required: true, message: '打赏抽成比例不能为空', trigger: 'blur' }],
   canCancelOrder: [{ required: true, message: '可自主取消接单订单不能为空', trigger: 'change' }],
@@ -150,6 +152,7 @@ async function open(type: string, id?: number) {
     formLoading.value = true
     try {
       formData.value = await LevelConfigApi.getLevelConfig(id)
+      formData.value.dailyWithdrawalLimit ??= 1
       formData.value.depositFee = formData.value.depositFee != null ? formData.value.depositFee / 100 : undefined
       formData.value.dailyOrderFeeLimit = formData.value.dailyOrderFeeLimit ? formData.value.dailyOrderFeeLimit / 100 : undefined
       // 单价：分转元（仅陪玩）
@@ -308,6 +311,7 @@ function resetForm() {
     dailyOrderLimit: undefined,
     newOrderDelaySeconds: undefined,
     withdrawalFeeRate: undefined,
+    dailyWithdrawalLimit: 1,
     orderFeeUnfreezeSeconds: undefined,
     rewardCommissionRate: undefined,
     canCancelOrder: true, // 默认值
@@ -566,6 +570,10 @@ function clearSelectedProducts() {
               %
             </template>
           </el-input-number>
+        </el-form-item>
+        <el-form-item v-if="props.categoryType === 2" label="每日提现次数" prop="dailyWithdrawalLimit">
+          <el-input-number v-model="formData.dailyWithdrawalLimit" :min="0" :precision="0" :step="1" />
+          <span class="ml-8px text-12px text-gray-500">次/天，0 表示禁止提现</span>
         </el-form-item>
         <el-form-item label="订单服务费解冻时间" prop="orderFeeUnfreezeSeconds">
           <el-input-number v-model="formData.orderFeeUnfreezeSeconds" placeholder="请输入解冻时间">

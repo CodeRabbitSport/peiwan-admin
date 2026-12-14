@@ -160,6 +160,9 @@ function statusTags(row: OrderRecord): TableStatusTag[] {
           <div v-if="row.refundApplyReason" class="order-note refund-reason" role="note" aria-label="退款申请内容">
             <span class="field-label">退款申请内容</span><p>{{ row.refundApplyReason }}</p>
           </div>
+          <div v-if="row.completeRejectReason" class="order-note refund-reason" role="note" aria-label="结单驳回原因">
+            <span class="field-label">结单驳回原因</span><p>{{ row.completeRejectReason }}</p>
+          </div>
         </template>
       </el-table-column>
       <el-table-column label="下单用户信息" min-width="118" align="center">

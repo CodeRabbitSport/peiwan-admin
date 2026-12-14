@@ -14,10 +14,13 @@ const LEGACY_SYSTEM = [
   'siteConfigEnableAlgoCaptcha',
   'siteConfigEnableDispatchingOrder',
   'siteConfigCustomerServiceLink',
+  'siteConfigMerchantCustomerServiceTitle',
+  'siteConfigMerchantCustomerServiceLink',
   'siteConfigMiniProgramCustomerServiceCorpId',
   'siteConfigMiniProgramCustomerServiceLink',
   'siteConfigMiniProgramApplyCustomerServiceLink',
   'siteConfigHtmlH5Key',
+  'siteConfigPublicOrderIpWhitelist',
   'siteConfigEnableMobileRegion',
   'siteConfigEnableComputerRegion',
   'pointConfigFavorableCommentPointAdd',
@@ -117,5 +120,6 @@ describe('设置中心分类', () => {
   it('按配置键能查到它在哪个分类、哪个 Tab', () => {
     expect(findField('appConfigTencentAttributionAccounts')).toMatchObject({ category: '积分与推广', tab: '广告回传' })
     expect(findField('siteConfigEnableAssessmentCode')).toMatchObject({ category: '实名与考核', tab: '申请考核' })
+    expect(findField('siteConfigPublicOrderIpWhitelist')).toMatchObject({ category: '站点与渠道', tab: '开放接口' })
   })
 })

@@ -37,6 +37,8 @@ function getOrderStatusTag(row: any): TagMeta {
       return { text: '退款中', color: 'danger' }
     case 5:
       return { text: '已退款', color: 'warning' }
+    case 6:
+      return { text: '存单中', color: 'info' }
     default:
       return { text: '未知状态', color: 'primary' }
   }

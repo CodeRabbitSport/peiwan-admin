@@ -58,6 +58,7 @@ const tencent = (t: string): Meta => ({ title: t, group: APP, desc: `${t}，用�
 /** 原「系统配置」里有专门标题和分组的配置，沿用 systemconfig/index.vue 的 handleSave。其余键标题即键名。 */
 export const SYSTEM_META: Record<string, Meta> = {
   siteConfigEsportsSystemImages: { title: '搭建同款电竞系统图片', group: SITE, desc: '客户端「我的 → 搭建同款电竞系统」页面展示的图片列表' },
+  appConfigFighterRankLimit: { title: '打手榜单展示人数', group: APP, desc: '当前租户打手、陪玩合并榜单的返回人数，适用于所有排行类型与周期；留空默认 10 人' },
   notificationConfigIsOrderSubscribeSupported: { title: '启用订单订阅通知', group: NOTICE, desc: '开启后，用户支付订单时请求微信订阅授权' },
   notificationConfigOrderSubscribeTemplateCode: { title: '模板编码', group: NOTICE, desc: '订单被接单或开始服务后的微信公众号订阅通知模板' },
   notificationConfigOrderAcceptedGreeting: { title: '接单欢迎语', group: NOTICE, desc: '接单后以接单人身份在订单聊天中自动发送的第一条消息，留空使用默认文案' },
@@ -75,6 +76,7 @@ export const SYSTEM_META: Record<string, Meta> = {
   appConfigTencentAttributionAccounts: { title: '腾讯广告回传账号列表', group: APP, desc: '当前租户的腾讯广告账号列表，每笔符合条件的订单向全部已配置账号回传' },
   appConfigEnableIosVirtualPayment: { title: '开启 iOS 虚拟支付', group: APP, desc: '开启后，微信小程序 iOS 用户可选择虚拟支付' },
   appConfigIosVirtualPaymentFeeRate: { title: 'iOS 虚拟支付手续费率', group: APP, desc: 'iOS 虚拟支付在基础金额上增加的手续费百分比，填写 12 表示 12%' },
+  siteConfigPublicOrderIpWhitelist: { title: '开放订单接口 IP 白名单', group: SITE, desc: '免登录订单分页接口 IP 白名单，多个 IP 用逗号或换行分隔，支持单个 IP、CIDR 网段或 *；留空禁止访问' },
 }
 
 export type ExistingMap = Record<string, Partial<SystemConfig> | undefined>

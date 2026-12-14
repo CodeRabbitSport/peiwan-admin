@@ -2,6 +2,7 @@
 import type { UserInfo } from '@/api/gamer/userinfo'
 import { UserInfoApi } from '@/api/gamer/userinfo'
 import { fenToYuan } from '@/utils'
+
 import UserIncomeExpenseDetail from '../userincomeexpensedetail/index.vue'
 import UserMoment from '../usermoment/index.vue'
 import UserMomentBrowse from '../usermomentbrowse/index.vue'
@@ -19,33 +20,64 @@ const dialogVisible = ref(false)
 const loading = ref(false)
 const list = ref<UserInfo[]>([]) // 列表的数据
 const UpdateBalanceFormRef = ref() // 修改用户余额表单
+let requestVersion = 0
 
-/** 打开弹窗 */
-async function open(userId: number) {
-  dialogVisible.value = true
+async function loadUser(userId: number) {
+  const version = ++requestVersion
   loading.value = true
   try {
-    const data = await UserInfoApi.getUserInfoPage({ 
+    const data = await UserInfoApi.getUserInfoPage({
       pageNo: 1,
       pageSize: 1,
-      id: userId 
+      id: userId,
     })
-    list.value = data.list
-  } finally {
-    loading.value = false
+    if (version === requestVersion)
+      list.value = data.list
   }
+  catch {
+    if (version === requestVersion)
+      list.value = []
+  }
+  finally {
+    if (version === requestVersion)
+      loading.value = false
+  }
+}
+
+/** 打开弹窗，清空上一用户的资料和统计，避免切换时串数据。 */
+async function open(userId: number) {
+  dialogVisible.value = true
+  list.value = []
+  await loadUser(userId)
+}
+
+function handleClosed() {
+  requestVersion++
+  loading.value = false
+  list.value = []
+}
+
+function formatCustomerRate(stats: UserInfo['customerStats'], type: 'renewal' | 'repurchase') {
+  if (!stats)
+    return '--'
+  const count = type === 'renewal' ? stats.servedCustomerCount : stats.firstCustomerCount
+  const rate = type === 'renewal' ? stats.renewalRate : stats.repurchaseRate
+  return count ? `${Number(rate || 0).toFixed(2)}%` : '--'
+}
+
+function formatCustomerCounts(stats: UserInfo['customerStats'], type: 'renewal' | 'repurchase') {
+  if (!stats)
+    return '暂无统计'
+  if (type === 'renewal')
+    return `${stats.renewalCustomerCount || 0} / ${stats.servedCustomerCount || 0} 位老板`
+  return `${stats.repurchaseCustomerCount || 0} / ${stats.firstCustomerCount || 0} 位老板`
 }
 
 async function handleToggleUserStatus(row: any) {
   try {
     await UserInfoApi.toggleUserStatus({ userId: row.id })
-    // 重新加载当前用户数据
-    const data = await UserInfoApi.getUserInfoPage({ 
-      pageNo: 1,
-      pageSize: 1,
-      id: row.id 
-    })
-    list.value = data.list
+    if (list.value[0]?.id === row.id)
+      await refreshData()
     message.success('状态已更新')
   }
   catch {
@@ -88,15 +120,13 @@ const formRef = ref()
 // 刷新数据
 async function refreshData() {
   if (list.value.length > 0) {
-    const userId = list.value[0].id
-    const data = await UserInfoApi.getUserInfoPage({ 
-      pageNo: 1,
-      pageSize: 1,
-      id: userId 
-    })
-    list.value = data.list
+    await loadUser(list.value[0].id)
   }
 }
+
+onBeforeUnmount(() => {
+  requestVersion++
+})
 
 defineExpose({ open })
 </script>
@@ -108,6 +138,7 @@ defineExpose({ open })
     width="90%"
     destroy-on-close
     :close-on-click-modal="false"
+    @closed="handleClosed"
   >
     <div v-loading="loading">
       <el-table
@@ -161,6 +192,29 @@ defineExpose({ open })
           </template>
         </el-table-column>
 
+        <el-table-column label="接单指标（累计）" align="center" min-width="250px">
+          <template #default="{ row }">
+            <div class="flex flex-col items-start gap-2">
+              <div>
+                <el-tooltip content="累计服务满两单的老板人数 / 服务过的老板总人数。按老板去重，合并本站已完成的打手、陪玩订单。" placement="top">
+                  <span>打手续单率：{{ formatCustomerRate(row.customerStats, 'renewal') }}</span>
+                </el-tooltip>
+                <div class="text-xs text-gray-500">
+                  {{ formatCustomerCounts(row.customerStats, 'renewal') }}
+                </div>
+              </div>
+              <div>
+                <el-tooltip content="本店首个已完成订单由该打手服务的老板，之后在本店再次完成订单即为复购，可更换打手。按老板去重，合并打手、陪玩订单。" placement="top">
+                  <span>打手复购率：{{ formatCustomerRate(row.customerStats, 'repurchase') }}</span>
+                </el-tooltip>
+                <div class="text-xs text-gray-500">
+                  {{ formatCustomerCounts(row.customerStats, 'repurchase') }}
+                </div>
+              </div>
+            </div>
+          </template>
+        </el-table-column>
+
         <!-- 资产信息列 -->
         <el-table-column label="资产信息" align="center" min-width="180px">
           <template #default="scope">
@@ -203,7 +257,7 @@ defineExpose({ open })
                 >
                   查看下级用户
                 </el-menu-item>
-                
+
                 <el-menu-item
                   v-hasPermi="['pay:wallet:update-balance']"
                   index="balance"

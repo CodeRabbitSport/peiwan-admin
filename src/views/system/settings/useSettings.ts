@@ -16,6 +16,7 @@ export interface SettingsApi {
 
 /** 从未保存过的键显示的值，与旧页面一致。 */
 const DEFAULTS: Record<string, unknown> = {
+  appConfigFighterRankLimit: 10,
   siteConfigEnableAliyunRealName: true,
   siteConfigEnableMobileRegion: true,
   siteConfigEnableComputerRegion: true,

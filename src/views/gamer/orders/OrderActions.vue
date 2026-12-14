@@ -49,7 +49,7 @@ const actions = computed(() => {
       key: 'transfer',
       label: '转单',
       show: canManage && hasPermission([`${prefix}transfer-order`]),
-      disabled: row.orderStatus !== 1,
+      disabled: ![1, 6].includes(row.orderStatus!),
     },
     { key: 'chat', label: '查看聊天记录', show: canChat },
     {
@@ -65,6 +65,18 @@ const actions = computed(() => {
         && row.orderStatus === 1
         && row.payStatus === 1
         && hasAcceptors
+        && hasPermission([`${prefix}audit-complete`]),
+    },
+    {
+      key: 'rejectComplete',
+      label: '驳回结单',
+      show:
+        canManage
+        && row.orderStatus === 1
+        && row.payStatus === 1
+        && hasAcceptors
+        && Boolean(row.completeTime || row.completeVoucher)
+        && !row.confirmTime
         && hasPermission([`${prefix}audit-complete`]),
     },
     {
@@ -127,7 +139,7 @@ const menuGroups = computed(() => {
   })
   return {
     refund: children(['review', 'refund']),
-    status: children(['edit', 'assign', 'transfer', 'complete', 'cancel', 'delete']),
+    status: children(['edit', 'assign', 'transfer', 'complete', 'rejectComplete', 'cancel', 'delete']),
     notification: children(['sms']),
   }
 })

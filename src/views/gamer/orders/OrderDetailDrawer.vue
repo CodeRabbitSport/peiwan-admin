@@ -357,6 +357,13 @@ defineExpose({ open, refresh, close })
                 查看售后
               </el-button>
             </div>
+            <div v-else-if="order.completeRejectReason && !order.completeTime && order.orderStatus === 1" class="refund-notice">
+              <Icon icon="ep:warning" :size="20" /><div>
+                <strong>结单审核已驳回，等待接单人重新上传</strong><p>{{ order.completeRejectReason }}</p>
+              </div><el-button link type="primary" @click="tab = 'service'">
+                查看履约
+              </el-button>
+            </div>
             <div class="overview-grid">
               <div class="overview-main">
                 <section class="detail-panel">
@@ -637,11 +644,12 @@ defineExpose({ open, refresh, close })
                       'startTime',
                       'startTimeForCustomer',
                       'completeTime',
+                      'completeRejectReason',
                       'confirmTime',
                       'deadlineTime',
                       'expireTime',
                     ]
-                    : ['acceptTime', 'startTime', 'completeTime', 'confirmTime', 'deadlineTime']
+                    : ['acceptTime', 'startTime', 'completeTime', 'completeRejectReason', 'confirmTime', 'deadlineTime']
                 "
               />
             </section>

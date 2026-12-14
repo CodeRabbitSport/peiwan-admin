@@ -106,6 +106,7 @@ export const CATEGORIES: Category[] = [
       num('pointConfigConsumeAmountPerVote', '消费送票金额', '每消费多少金额获得 1 票', '元'),
     ] },
     { id: 'rank', name: '排行榜', fields: [
+      num('appConfigFighterRankLimit', '打手榜单展示人数', '流水、接单数、评分、续单率和复购率榜单的返回人数，含总榜；留空默认 10 人，保存后下次请求生效', '人', { min: 1, precision: 0 }),
       sw('pointConfigEnableCompanionRank', '陪玩排行榜', '在客户端展示陪玩排行榜'),
       sw('appConfigEnableConsumeRank', '消费排名', '在客户端展示用户消费排行榜'),
     ] },
@@ -166,6 +167,9 @@ export const CATEGORIES: Category[] = [
     ] },
     { id: 'mini', name: '小程序', fields: [
       custom('MiniProgramField', '小程序上传与版本', 'AppID、AppSecret、CI 机器人、上传密钥、出口 IP、服务器域名、版本与上传记录'),
+    ] },
+    { id: 'openapi', name: '开放接口', fields: [
+      { key: 'siteConfigPublicOrderIpWhitelist', label: '开放订单接口 IP 白名单', desc: '用于免登录订单分页接口（service-order/public-page、acc-order/public-page）。多个 IP 用逗号或换行分隔，支持单个 IP、CIDR 网段或 *；留空禁止访问', type: 'textarea' },
     ] },
   ] },
   { id: 'decoration', name: '页面装修', icon: 'ep:brush', desc: '主题色、页面图片、导航文案', low: true, tabs: [

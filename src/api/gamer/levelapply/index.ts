@@ -32,7 +32,17 @@ export interface AdjustVoteCountReqVO {
 }
 
 export type AcceptorRankingMetric = 'balance' | 'depositBalance' | 'totalExperience' | 'totalExpense'
-  | 'todayAcceptAmount' | 'monthAcceptAmount' | 'totalAcceptAmount'
+  | 'todayAcceptAmount' | 'monthAcceptAmount' | 'totalAcceptAmount' | 'totalAcceptCount' | 'renewalRate' | 'repurchaseRate'
+
+/** 本站已完成打手、陪玩服务合并统计；rate 为百分数，50 表示 50%。 */
+export interface AcceptorCustomerStats {
+  servedCustomerCount: number
+  renewalCustomerCount: number
+  renewalRate: number
+  firstCustomerCount: number
+  repurchaseCustomerCount: number
+  repurchaseRate: number
+}
 
 export interface AcceptorRankingQuery {
   pageNo: number
@@ -40,12 +50,14 @@ export interface AcceptorRankingQuery {
   levelType: 1 | 2
   userId?: number
   nickname?: string
+  startDate?: string
+  endDate?: string
   sortField: AcceptorRankingMetric
   sortOrder: 'asc' | 'desc'
 }
 
 /** 金额单位为分；积分与用户资料一致，为实际积分的100倍。 */
-export interface AcceptorRanking {
+export interface AcceptorRanking extends AcceptorCustomerStats {
   rank: number
   userId: number
   nickname: string
@@ -57,6 +69,7 @@ export interface AcceptorRanking {
   todayAcceptAmount: number
   monthAcceptAmount: number
   totalAcceptAmount: number
+  totalAcceptCount: number
 }
 
 /** 打手数据统计（按接单人聚合，打手+陪玩全算） */

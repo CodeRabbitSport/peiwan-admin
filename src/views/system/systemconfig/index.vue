@@ -83,6 +83,7 @@ const KEYS = {
   // 应用配置
   ENABLE_INVITATION_MODE: 'appConfigEnableInvitationMode',
   ENABLE_CONSUME_RANK: 'appConfigEnableConsumeRank',
+  FIGHTER_RANK_LIMIT: 'appConfigFighterRankLimit',
   ENABLE_AUTO_PICK_ORDER: 'appConfigEnableAutoPickOrder',
   ENABLE_IOS_VIRTUAL_PAYMENT: 'appConfigEnableIosVirtualPayment',
   IOS_VIRTUAL_PAYMENT_FEE_RATE: 'appConfigIosVirtualPaymentFeeRate',
@@ -95,6 +96,7 @@ const KEYS = {
   TENCENT_ATTRIBUTION_WECHAT_APP_ID: 'appConfigTencentAttributionWechatAppId',
   TENCENT_ATTRIBUTION_MONITOR_KEY: 'appConfigTencentAttributionMonitorKey',
   SITE_CONFIG_HTML_H5_KEY: 'siteConfigHtmlH5Key',
+  PUBLIC_ORDER_IP_WHITELIST: 'siteConfigPublicOrderIpWhitelist',
   // 订单超时时间
   ORDER_TIMEOUT_TIME: 'siteConfigOrderTimeoutTime',
 } as const
@@ -149,6 +151,7 @@ const formData = reactive<any>({
   complaintPointSub: 0,
   consumeAmountPerVote: 0,
   enableCompanionRank: false,
+  fighterRankLimit: 10 as number | undefined,
   // 礼物/商品商店配置
   giftCommissionRate: 0,
   topCardPrice: 0,
@@ -180,6 +183,7 @@ const formData = reactive<any>({
   siteConfigMiniProgramApplyCustomerServiceLink: '',
   invitationPoster: '',
   htmlH5Key: '',
+  siteConfigPublicOrderIpWhitelist: '',
   // 订单超时时间
   orderTimeoutValue: 15,
   orderTimeoutUnit: 'minute', // minute, hour, day
@@ -203,8 +207,8 @@ const configGroups = [
     title: '服务配置',
     description: '订单、身份与站点功能',
     icon: 'ep:setting',
-    count: 14,
-    keywords: '订单超时时间 微信提现 绑定手机号 实名认证 阿里云 AccessKey Secret 指定陪玩 验证码 订单延迟 客服链接 商行咨询 申请陪玩客服 企业微信 小程序 防红链接',
+    count: 15,
+    keywords: '订单超时时间 微信提现 绑定手机号 实名认证 阿里云 AccessKey Secret 指定陪玩 验证码 订单延迟 客服链接 商行咨询 申请陪玩客服 企业微信 小程序 防红链接 IP白名单 开放接口',
   },
   {
     key: 'region',
@@ -219,8 +223,8 @@ const configGroups = [
     title: '积分配置',
     description: '积分、票数与排行榜',
     icon: 'ep:medal',
-    count: 5,
-    keywords: '好评加分 续单加分 差评减分 消费送票 陪玩排行榜',
+    count: 6,
+    keywords: '好评加分 续单加分 差评减分 消费送票 陪玩排行榜 打手榜单展示人数 总榜',
   },
   {
     key: 'notification',
@@ -395,6 +399,11 @@ async function loadAll() {
         case KEYS.RANK_TEXT:
           formData.rankText = String(item.configValue || '排行榜')
           break
+        case KEYS.FIGHTER_RANK_LIMIT: {
+          const limit = Number(item.configValue)
+          formData.fighterRankLimit = Number.isInteger(limit) && limit > 0 ? limit : 10
+          break
+        }
         case KEYS.CAN_CANCEL_ORDER:
           formData.canCancelOrder = toBool(item.configValue)
           break
@@ -505,6 +514,9 @@ async function loadAll() {
           break
         case KEYS.SITE_CONFIG_HTML_H5_KEY:
           formData.htmlH5Key = String(item.configValue || '')
+          break
+        case KEYS.PUBLIC_ORDER_IP_WHITELIST:
+          formData.siteConfigPublicOrderIpWhitelist = String(item.configValue || '')
           break
         case KEYS.ORDER_TIMEOUT_TIME: {
           const minutes = Number(item.configValue || 0)
@@ -819,6 +831,9 @@ async function handleSave(key: KeyName, type: 'json' | 'number' | 'boolean' | 'p
       : key === KEYS.SITE_CONFIG_ENABLE_ALIYUN_REAL_NAME
         ? '开启阿里云实名'
         : ''
+    const publicOrderIpWhitelistTitle = key === KEYS.PUBLIC_ORDER_IP_WHITELIST
+      ? '开放订单接口 IP 白名单'
+      : ''
     const params: any = {
       title: key === KEYS.ORDER_SUBSCRIBE_SUPPORTED
         ? '启用订单订阅通知'
@@ -826,9 +841,14 @@ async function handleSave(key: KeyName, type: 'json' | 'number' | 'boolean' | 'p
           ? '模板编码'
           : isOrderAcceptedGreeting
             ? '接单欢迎语'
-            : realNameTitle || copywritingTitle || customerServiceTitle || tencentAttributionTitle || iosVirtualPaymentTitle || iosVirtualPaymentFeeTitle || key,
+            : realNameTitle || copywritingTitle || customerServiceTitle || tencentAttributionTitle || iosVirtualPaymentTitle || iosVirtualPaymentFeeTitle || publicOrderIpWhitelistTitle || (key === KEYS.FIGHTER_RANK_LIMIT ? '打手榜单展示人数' : key),
       configKey: key,
       configValue,
+    }
+    if (key === KEYS.FIGHTER_RANK_LIMIT) {
+      params.configGroupKey = 'appConfig'
+      params.configGroupName = '应用配置'
+      params.description = '当前租户打手、陪玩合并榜单的返回人数，适用于所有排行类型与周期；留空默认 10 人'
     }
     if (isOrderSubscribeConfig) {
       params.configGroupKey = 'notificationConfig'
@@ -885,6 +905,11 @@ async function handleSave(key: KeyName, type: 'json' | 'number' | 'boolean' | 'p
       params.configGroupKey = 'appConfig'
       params.configGroupName = '应用配置'
       params.description = 'iOS 虚拟支付在基础金额上增加的手续费百分比，填写 12 表示 12%'
+    }
+    if (publicOrderIpWhitelistTitle) {
+      params.configGroupKey = 'siteConfig'
+      params.configGroupName = '站点配置'
+      params.description = '免登录订单分页接口 IP 白名单，多个 IP 用逗号或换行分隔，支持单个 IP、CIDR 网段或 *；留空禁止访问'
     }
     if (id) {
       params.id = id
@@ -1236,6 +1261,27 @@ onMounted(() => {
                     </el-button>
                   </div>
                 </div>
+                <div class="config-field">
+                  <div class="config-field-label">
+                    <strong>开放订单接口 IP 白名单</strong>
+                    <small>免登录订单分页接口（service-order/public-page、acc-order/public-page）允许访问的来源 IP，多个用逗号或换行分隔，支持单个 IP、CIDR 网段或 *；留空禁止访问</small>
+                  </div>
+                  <div class="config-control-row">
+                    <el-input
+                      v-model="formData.siteConfigPublicOrderIpWhitelist"
+                      type="textarea"
+                      :rows="3"
+                      placeholder="例如：1.2.3.4&#10;10.0.0.0/8"
+                    />
+                    <el-button
+                      type="primary"
+                      :loading="savingKeys.has(KEYS.PUBLIC_ORDER_IP_WHITELIST)"
+                      @click="handleSave(KEYS.PUBLIC_ORDER_IP_WHITELIST, 'string', formData.siteConfigPublicOrderIpWhitelist)"
+                    >
+                      保存
+                    </el-button>
+                  </div>
+                </div>
               </div>
             </section>
 
@@ -1336,6 +1382,23 @@ onMounted(() => {
                     :loading="savingKeys.has(KEYS.ENABLE_COMPANION_RANK)"
                     @change="(val: any) => handleSave(KEYS.ENABLE_COMPANION_RANK, 'boolean', val)"
                   />
+                </div>
+                <div class="config-field">
+                  <div class="config-field-label">
+                    <strong>打手榜单展示人数</strong>
+                    <small>控制所有排行类型与周期（含总榜）的返回人数，留空默认 10 人</small>
+                  </div>
+                  <div class="config-field-control config-field-control--inline">
+                    <el-input-number
+                      v-model="formData.fighterRankLimit"
+                      :min="1"
+                      :precision="0"
+                      :step="1"
+                      placeholder="默认 10 人"
+                      @change="(val: any) => handleSave(KEYS.FIGHTER_RANK_LIMIT, 'number', val)"
+                    />
+                    <span>人</span>
+                  </div>
                 </div>
               </div>
             </section>

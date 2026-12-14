@@ -55,6 +55,7 @@ export interface ServiceOrder {
   deadlineTime: string | Dayjs // 订单截止时间(预留字段)
   startTime: string | Dayjs // 订单开始执行时间
   completeTime: string | Dayjs // 接单人完成时间(状态变为3时记录)
+  completeRejectReason?: string // 结单驳回原因
   confirmTime: string | Dayjs // 用户确认完成时间(状态变为4时记录)
   payStatus?: number // 支付状态：0-未支付 1-已支付 2-已退款
   payTime: string | Dayjs // 支付时间

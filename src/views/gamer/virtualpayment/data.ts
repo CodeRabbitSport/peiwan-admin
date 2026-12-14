@@ -75,7 +75,7 @@ export function wechatStatusLabel(status?: number) {
 export function businessStatusLabel(status?: number) {
   return (
     (
-      { 0: '待支付', 1: '进行中', 2: '已完成', 3: '已取消', 4: '退款中', 5: '已退款' } as Record<
+      { 0: '待支付', 1: '进行中', 2: '已完成', 3: '已取消', 4: '退款中', 5: '已退款', 6: '存单中' } as Record<
         number,
         string
       >

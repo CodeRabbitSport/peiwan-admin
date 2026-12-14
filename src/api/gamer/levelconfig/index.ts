@@ -20,6 +20,7 @@ export interface LevelConfig {
   dailyOrderLimit?: number // 每日接单数(0表示不限制)
   newOrderDelaySeconds?: number // 新待接订单延迟接单时间(秒)
   withdrawalFeeRate?: number // 提现手续费(%)
+  dailyWithdrawalLimit?: number // 每日提现次数(0表示禁止提现)
   orderFeeUnfreezeSeconds?: number // 订单服务费解冻时间(秒)
   rewardCommissionRate?: number // 打赏金额抽成百分比(%)
   commissionRate?: number // 佣金抽成比率(%)

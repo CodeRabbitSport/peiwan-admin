@@ -36,6 +36,7 @@ const companionFields: OrderField[] = [
   { key: 'startTimeForCustomer', label: '用户确认开始时间', group: '履约与人员', kind: 'time' },
   { key: 'completeTime', label: '接单人完成时间', group: '履约与人员', kind: 'time' },
   { key: 'completeVoucher', label: '结单凭证', group: '履约与人员', kind: 'text' },
+  { key: 'completeRejectReason', label: '结单驳回原因', group: '履约与人员', kind: 'textarea' },
   { key: 'confirmTime', label: '用户确认完成时间', group: '履约与人员', kind: 'time' },
   { key: 'expireTime', label: '支付过期时间', group: '履约与人员', kind: 'time' },
   { key: 'payStatus', label: '支付状态', group: '支付与退款', kind: 'select' },
@@ -116,6 +117,7 @@ const fighterFields: OrderField[] = [
   { key: 'orderRemark', label: '订单备注', group: '订单与服务', kind: 'textarea' },
   { key: 'gameRegion', label: '游戏区服', group: '订单与服务', kind: 'text' },
   { key: 'completeVoucher', label: '结单凭证', group: '履约与人员', kind: 'text' },
+  { key: 'completeRejectReason', label: '结单驳回原因', group: '履约与人员', kind: 'textarea' },
   { key: 'acceptorStatus', label: '接单状态', group: '履约与人员', kind: 'select' },
 ]
 

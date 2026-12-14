@@ -16,6 +16,7 @@ export type OrderAction
     | 'chat'
     | 'sms'
     | 'complete'
+    | 'rejectComplete'
     | 'review'
     | 'refund'
     | 'cancel'
@@ -34,6 +35,7 @@ export const orderStatuses = [
   { value: 3, label: '已取消' },
   { value: 4, label: '退款中' },
   { value: 5, label: '已退款' },
+  { value: 6, label: '存单中' },
 ]
 export const payStatuses = [
   { value: 0, label: '未支付' },

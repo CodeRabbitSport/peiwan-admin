@@ -69,6 +69,13 @@ const restrictionItems = computed(() => {
     { label: '允许接单抵扣保证金', value: allowText(row.allowDepositRecharge) },
   ]
 
+  if (row.categoryType === 2) {
+    items.splice(4, 0, {
+      label: '每日提现次数',
+      value: row.dailyWithdrawalLimit === 0 ? '禁止提现' : formatValue(row.dailyWithdrawalLimit, ' 次/天'),
+    })
+  }
+
   if (props.showCommission) {
     items.splice(4, 0, { label: '陪玩到手比例', value: formatValue(row.commissionRate, '%') })
   }

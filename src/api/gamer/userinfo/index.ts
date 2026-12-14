@@ -1,3 +1,4 @@
+import type { AcceptorCustomerStats } from '@/api/gamer/levelapply'
 import request from '@/config/axios'
 
 /** 用户信息信息 */
@@ -24,6 +25,7 @@ export interface UserInfo {
   isSeeFollow?: boolean
   isSeeFans?: boolean
   parentId?: number
+  customerStats?: AcceptorCustomerStats | null
 }
 
 export interface UserWalletAmountUpdateReqVO {
