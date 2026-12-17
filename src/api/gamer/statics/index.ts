@@ -226,6 +226,8 @@ export interface StaticsDashboardRespVO {
   repeatPurchaseRate?: number
   /* 新用户消费金额 */
   newUserOrderAmount?: number
+  /* 新用户下单人数 */
+  newUserOrderCount?: number
   /* 手机端消费金额 */
   mobileOrderAmount?: number
   /* 电脑端消费金额 */

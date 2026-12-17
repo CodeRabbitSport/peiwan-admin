@@ -834,14 +834,22 @@ onActivated(async () => {
       <el-col :xs="24" :sm="12" :md="6" :lg="6">
         <el-card shadow="never" :loading="dashboardLoading">
           <SummaryCard
-            title="新用户消费金额"
+            title="新用户消费金额/新用户下单人数"
             icon="ep:user-filled"
             icon-color="bg-cyan-100"
             icon-bg-color="text-cyan-500"
-            prefix="¥ "
-            :decimals="2"
-            :value="Number(fenToYuan(dashboardData.newUserOrderAmount || 0))"
-          />
+          >
+            <template #value>
+              <CountTo
+                prefix="¥ "
+                :decimals="2"
+                :end-val="Number(fenToYuan(dashboardData.newUserOrderAmount || 0))"
+              />/<CountTo
+                :end-val="Number(dashboardData.newUserOrderCount || 0)"
+                suffix="人"
+              />
+            </template>
+          </SummaryCard>
         </el-card>
       </el-col>
       <el-col :xs="24" :sm="12" :md="6" :lg="6">

@@ -28,7 +28,7 @@ defineProps({
     >
       <Icon :icon="icon" class="!text-6" />
     </div>
-    <div class="flex flex-col gap-1">
+    <div class="min-w-0 flex flex-col gap-1">
       <div class="flex items-center gap-1 text-gray-500">
         <span class="text-3.5">{{ title }}</span>
         <el-tooltip v-if="tooltip" :content="tooltip" placement="top-start">
@@ -37,7 +37,9 @@ defineProps({
       </div>
       <div class="flex flex-row items-baseline gap-2">
         <div class="text-7">
-          <CountTo :prefix="prefix" :suffix="suffix" :end-val="value" :decimals="decimals" />
+          <slot name="value">
+            <CountTo :prefix="prefix" :suffix="suffix" :end-val="value" :decimals="decimals" />
+          </slot>
         </div>
         <span
           v-if="percent !== undefined"
