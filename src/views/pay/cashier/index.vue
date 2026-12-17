@@ -383,26 +383,54 @@ const displayApp = (channelCode) => {
   submitLoading.value = false
 }
 
-/** 轮询查询任务 */
+/** 轮询查询任务（带在途防重 + 切屏暂停 + 渐进退避） */
+let queryInFlight = false
+let queryAttempts = 0
 const createQueryInterval = () => {
   if (interval.value) {
     return
   }
-  interval.value = setInterval(async () => {
-    const data = await PayOrderApi.getOrder(id.value)
-    // 已支付
-    if (data.status === PayOrderStatusEnum.SUCCESS.status) {
-      clearQueryInterval()
-      message.success('支付成功！')
-      goReturnUrl('success')
-    }
-    // 已取消
-    if (data.status === PayOrderStatusEnum.CLOSED.status) {
-      clearQueryInterval()
-      message.error('支付已关闭！')
-      goReturnUrl('close')
-    }
-  }, 1000 * 2)
+  const scheduleNext = () => {
+    const delay = Math.min(5000, 1500 + queryAttempts * 500)
+    interval.value = setTimeout(async () => {
+      if (typeof document !== 'undefined' && document.visibilityState === 'hidden') {
+        scheduleNext()
+        return
+      }
+      if (queryInFlight) {
+        scheduleNext()
+        return
+      }
+      queryInFlight = true
+      try {
+        queryAttempts++
+        const data = await PayOrderApi.getOrder(id.value)
+        // 已支付
+        if (data.status === PayOrderStatusEnum.SUCCESS.status) {
+          clearQueryInterval()
+          message.success('支付成功！')
+          goReturnUrl('success')
+          return
+        }
+        // 已取消
+        if (data.status === PayOrderStatusEnum.CLOSED.status) {
+          clearQueryInterval()
+          message.error('支付已关闭！')
+          goReturnUrl('close')
+          return
+        }
+      } catch {
+        // 静默重试，受退避上限控制
+      } finally {
+        queryInFlight = false
+      }
+      if (interval.value) {
+        scheduleNext()
+      }
+    }, delay)
+  }
+  queryAttempts = 0
+  scheduleNext()
 }
 
 /** 清空查询任务 */
@@ -414,8 +442,10 @@ const clearQueryInterval = () => {
     visible: false
   }
   // 清空任务
-  clearInterval(interval.value)
+  clearTimeout(interval.value)
   interval.value = undefined
+  queryInFlight = false
+  queryAttempts = 0
 }
 
 /**

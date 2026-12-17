@@ -182,3 +182,12 @@ export function AccOrder_cancelAcceptOrder(data: any) {
 export function AccOrder_auditOrderComplete(params: any) {
   return request.post({ url: `/gamer/acc-order/audit-order-complete`, data: params })
 }
+
+/**
+ * 轻量轮询版本摘要
+ */
+export function AccOrder_getPollDigest() {
+  return request.get<{ digest: string; serverTimeMs: number }>({
+    url: `/gamer/acc-order/poll-digest`,
+  })
+}

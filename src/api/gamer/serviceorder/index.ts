@@ -131,6 +131,11 @@ export const ServiceOrderApi = {
     return await request.put({ url: '/gamer/service-order/update-remark', data })
   },
 
+  // 客服人工修改炸单补偿金额，不进行打手扣款。
+  updateOrderCompensation: async (data: { id: number, compensationAmount: number }) => {
+    return await request.put({ url: '/gamer/service-order/update-compensation', data })
+  },
+
   // 删除用户订单
   deleteServiceOrder: async (id: number) => {
     return await request.delete({ url: `/gamer/service-order/delete?id=${id}` })
@@ -183,4 +188,14 @@ export function ServiceOrder_cancelAcceptOrder(data: any) {
  */
 export function ServiceOrder_auditOrderComplete(params: any) {
   return request.post({ url: `/gamer/service-order/audit-order-complete`, data: params })
+}
+
+/**
+ * 轻量轮询版本摘要（版本未变化时跳过重分页查询）
+ */
+export function ServiceOrder_getPollDigest(params?: { tenantScope?: string; orderTenantId?: number }) {
+  return request.get<{ digest: string; serverTimeMs: number }>({
+    url: `/gamer/service-order/poll-digest`,
+    params,
+  })
 }

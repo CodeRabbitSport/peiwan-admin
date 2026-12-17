@@ -11,10 +11,12 @@ import {
   acceptOrder,
   ServiceOrder_auditOrderComplete,
   ServiceOrder_cancelAcceptOrder,
+  ServiceOrder_getPollDigest,
   ServiceOrder_updateOrderRefunded,
   ServiceOrderApi,
   transferOrder,
 } from '@/api/gamer/serviceorder'
+import { useSmartPolling } from '@/hooks/web/useSmartPolling'
 import type { LinkedOrderChatMessage, LinkedTenant } from '@/api/gamer/tenantOrder'
 import { getEffectiveTenants, getLinkedOrderChat } from '@/api/gamer/tenantOrder'
 import PaginationSelect from '@/components/PaginationSelect/index.vue'
@@ -27,6 +29,7 @@ import { isEmpty } from '@/utils/is'
 import OrderSmsDialog from '@/views/gamer/components/OrderSmsDialog.vue'
 import OrderConversationMessage from '@/views/gamer/orderconversationmessage/index.vue'
 
+import OrderCompensationDialog from '../orders/OrderCompensationDialog.vue'
 import OrderDetailDrawer from '../orders/OrderDetailDrawer.vue'
 import OrderListTable from '../orders/OrderListTable.vue'
 import OrderRejectCompleteDialog from '../orders/OrderRejectCompleteDialog.vue'
@@ -38,6 +41,7 @@ defineOptions({ name: 'ServiceOrder' })
 
 const detailRef = ref<InstanceType<typeof OrderDetailDrawer>>()
 const remarkRef = ref<InstanceType<typeof OrderRemarkDialog>>()
+const compensationRef = ref<InstanceType<typeof OrderCompensationDialog>>()
 const rejectCompleteRef = ref<InstanceType<typeof OrderRejectCompleteDialog>>()
 const message = useMessage() // 消息弹窗
 const { t } = useI18n() // 国际化
@@ -279,6 +283,9 @@ async function handleOrderAction(action: OrderAction, row: OrderRecord) {
     case 'rejectComplete':
       rejectCompleteRef.value?.open(row)
       break
+    case 'compensation':
+      compensationRef.value?.open(row)
+      break
     case 'review':
       openRefundDialog(row)
       break
@@ -380,9 +387,24 @@ function handleViewUserInfo(userId: number) {
   userInfoDialogRef.value.open(userId)
 }
 
-/** 初始化与激活期间的订单轮询。切换到陪玩 Tab 后立即停止。 */
+/** 初始化与激活期间的智能订单轮询：摘要未变跳过重查询 + 切屏暂停 + 在途防重 + 60s 有界兜底。 */
 let activatedBefore = false
-let pollTimer: ReturnType<typeof setInterval> | undefined
+const orderPoller = useSmartPolling({
+  intervalMs: 10000,
+  fullFallbackMs: 60000,
+  maxBackoffMs: 60000,
+  fetchDigest: async () => {
+    const res = await ServiceOrder_getPollDigest({
+      tenantScope: queryParams.tenantScope,
+      orderTenantId: queryParams.orderTenantId,
+    })
+    return res?.digest ?? null
+  },
+  task: async () => {
+    await getList(false)
+  },
+})
+
 onMounted(() => {
   getEffectiveTenants()
     .then((data) => {
@@ -391,23 +413,16 @@ onMounted(() => {
     .catch(() => {})
   void getList()
 })
-function stopPolling() {
-  if (pollTimer) clearInterval(pollTimer)
-  pollTimer = undefined
-}
 onActivated(() => {
+  orderPoller.resetDigest()
   if (activatedBefore) void getList()
   activatedBefore = true
-  stopPolling()
-  pollTimer = setInterval(() => {
-    void getList(false)
-  }, 10000)
+  orderPoller.start(false)
 })
 onDeactivated(() => {
-  stopPolling()
+  orderPoller.stop()
   listRequestSequence++
 })
-onUnmounted(stopPolling)
 
 // 指定接单人
 const assignPickerRef = ref<InstanceType<typeof UserInfoPickerDialog> | null>(null)
@@ -733,6 +748,7 @@ async function openOrderConversationByOrderId(row: ServiceOrder) {
   />
 
   <OrderRemarkDialog ref="remarkRef" type="fighter" @success="refreshAfterAction" />
+  <OrderCompensationDialog ref="compensationRef" type="fighter" @success="refreshAfterAction" />
   <OrderRejectCompleteDialog ref="rejectCompleteRef" type="fighter" @success="refreshAfterAction" />
   <OrderSmsDialog ref="smsDialogRef" />
 

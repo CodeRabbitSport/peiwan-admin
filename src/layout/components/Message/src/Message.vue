@@ -1,6 +1,7 @@
 <script lang="ts" setup>
 import { formatDate } from '@/utils/formatTime'
 import * as NotifyMessageApi from '@/api/system/notify/message'
+import { useSmartPolling } from '@/hooks/web/useSmartPolling'
 import { useUserStoreWithOut } from '@/store/modules/user'
 import { propTypes } from '@/utils/propTypes'
 
@@ -38,20 +39,20 @@ const goMyList = () => {
 }
 
 // ========== 初始化 =========
+const unreadPoller = useSmartPolling({
+  intervalMs: 1000 * 60 * 2,
+  maxBackoffMs: 1000 * 60 * 5,
+  task: async () => {
+    if (userStore.getIsSetUser) {
+      await getUnreadCount()
+    } else {
+      unreadCount.value = 0
+    }
+  }
+})
+
 onMounted(() => {
-  // 首次加载小红点
-  getUnreadCount()
-  // 轮询刷新小红点
-  setInterval(
-    () => {
-      if (userStore.getIsSetUser) {
-        getUnreadCount()
-      } else {
-        unreadCount.value = 0
-      }
-    },
-    1000 * 60 * 2
-  )
+  unreadPoller.start(true)
 })
 </script>
 <template>
