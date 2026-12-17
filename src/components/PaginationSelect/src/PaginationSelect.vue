@@ -2,6 +2,7 @@
 import type { ScrollbarDirection } from 'element-plus'
 
 import { ArrowDown, Close } from '@element-plus/icons-vue'
+import { computed, onBeforeUnmount, onMounted, reactive, ref, shallowRef, watch } from 'vue'
 
 /** 分页下拉选择器 */
 defineOptions({ name: 'PaginationSelect' })
@@ -51,79 +52,125 @@ interface Props {
 }
 
 const options = ref<any[]>([])
-const loading = ref(false)
-const hasMore = ref(true)
-const currentPage = ref(1)
-const total = ref(0)
-const visible = ref(false)
-const searchQuery = ref('')
-const searchTimer = ref<any>(null)
+const loading = shallowRef(false)
+const hasMore = shallowRef(true)
+const currentPage = shallowRef(1)
+const total = shallowRef(0)
+const visible = shallowRef(false)
+const searchQuery = shallowRef('')
+
+let searchTimer: ReturnType<typeof setTimeout> | undefined
+let requestSeq = 0
+let loadedCount = 0
+
+function clearSearchTimer() {
+  if (searchTimer !== undefined) {
+    clearTimeout(searchTimer)
+    searchTimer = undefined
+  }
+}
+
+onBeforeUnmount(() => {
+  clearSearchTimer()
+  requestSeq++
+})
 
 // 内部存储当前选中的值，用于立即显示，不依赖父组件的异步更新
 const _selectedValue = ref<number | string | number[] | string[] | null>(props.modelValue ?? null)
+// 缓存已选中项的展示文案，避免搜索过滤/重置列表时触发框文案闪空
+const selectedLabelMap = reactive(new Map<string | number, string>())
 
-// 计算属性：用于 v-model 绑定
-const selectedValue = computed({
-  get: () => _selectedValue.value,
-  set: (val) => {
-    const value = val ?? null
-    _selectedValue.value = value
-    emit('update:modelValue', value)
-    emit('change', value)
-  },
+function isEmptyValue(val: unknown): val is null | undefined | '' {
+  return val === null || val === undefined || val === ''
+}
+
+const hasSelectedValue = computed(() => {
+  if (props.multiple) {
+    return Array.isArray(_selectedValue.value) && _selectedValue.value.length > 0
+  }
+  return !isEmptyValue(_selectedValue.value)
 })
 
-// 监听 props.modelValue 变化，同步到内部值
-watch(
-  () => props.modelValue,
-  (newVal) => {
-    _selectedValue.value = newVal ?? null
-  },
-  { immediate: true },
-)
+function rememberOptionLabel(option: any) {
+  const val = option?.[props.valueKey]
+  const label = option?.[props.labelKey]
+  if (val !== null && val !== undefined && label !== undefined) {
+    selectedLabelMap.set(val, String(label))
+  }
+}
+
+function getOptionKey(option: any, index: number) {
+  const val = option?.[props.valueKey]
+  return val !== null && val !== undefined ? `${typeof val}:${String(val)}` : `idx:${index}`
+}
+
+function getOptionLabel(val: number | string) {
+  const option = options.value.find(opt => opt[props.valueKey] === val)
+  if (option) return option[props.labelKey]
+  if (selectedLabelMap.has(val)) return selectedLabelMap.get(val)
+  return props.valueKey === props.labelKey ? String(val) : ''
+}
+
+function mergeUniqueOptions(base: any[], incoming: any[]) {
+  const seen = new Set(base.map(opt => opt?.[props.valueKey]))
+  const merged = [...base]
+  for (const item of incoming) {
+    const val = item?.[props.valueKey]
+    if (val !== null && val !== undefined && seen.has(val)) continue
+    if (val !== null && val !== undefined) seen.add(val)
+    merged.push(item)
+  }
+  return merged
+}
+
+function syncSelectedLabelsFromOptions() {
+  if (!hasSelectedValue.value) return
+  if (props.multiple && Array.isArray(_selectedValue.value)) {
+    for (const val of _selectedValue.value) {
+      const option = options.value.find(opt => opt[props.valueKey] === val)
+      if (option) rememberOptionLabel(option)
+    }
+  }
+  else if (!isEmptyValue(_selectedValue.value)) {
+    const option = options.value.find(opt => opt[props.valueKey] === _selectedValue.value)
+    if (option) rememberOptionLabel(option)
+  }
+}
 
 // 获取选中项的显示文本
 const selectedLabel = computed(() => {
   if (props.multiple) {
     if (Array.isArray(_selectedValue.value) && _selectedValue.value.length > 0) {
       return _selectedValue.value
-        .map((val) => {
-          const option = options.value.find(opt => opt[props.valueKey] === val)
-          return option ? option[props.labelKey] : val
-        })
+        .map(val => getOptionLabel(val) || val)
         .join(', ')
     }
     return ''
   }
-  else {
-    if (!_selectedValue.value) return ''
-    const option = options.value.find(opt => opt[props.valueKey] === _selectedValue.value)
-    return option ? option[props.labelKey] : ''
-  }
+  if (isEmptyValue(_selectedValue.value) || Array.isArray(_selectedValue.value)) return ''
+  return getOptionLabel(_selectedValue.value)
 })
 
 // 检查选中值是否在选项列表中
 function isSelectedValueInOptions() {
-  if (!_selectedValue.value) return true
+  if (!hasSelectedValue.value) return true
   if (props.multiple) {
-    if (!Array.isArray(_selectedValue.value) || _selectedValue.value.length === 0) return true
+    if (!Array.isArray(_selectedValue.value)) return true
     return _selectedValue.value.every(val => options.value.some(opt => opt[props.valueKey] === val))
   }
-  else {
-    return options.value.some(opt => opt[props.valueKey] === _selectedValue.value)
-  }
+  return options.value.some(opt => opt[props.valueKey] === _selectedValue.value)
 }
 
 // 加载单页数据
-async function loadPageData(pageNo: number) {
-  const params = {
+async function loadPageData(pageNo: number, keyword: string) {
+  const params: { pageNo: number, pageSize: number, [key: string]: any } = {
     pageNo,
     pageSize: props.pageSize,
     ...props.extraParams,
   }
   // 如果开启搜索且有搜索关键词，添加搜索参数
-  if (props.filterable && searchQuery.value) {
-    params[props.searchKey] = searchQuery.value
+  if (props.filterable && keyword) {
+    params[props.searchKey] = keyword
   }
   const data = await props.api(params)
   return {
@@ -132,58 +179,72 @@ async function loadPageData(pageNo: number) {
   }
 }
 
+// 补齐未在当前页中的已选中项（仅在无搜索词时使用）
+async function ensureSelectedOptionsLoaded(seq: number, keyword: string) {
+  if (keyword || !hasSelectedValue.value || isSelectedValueInOptions() || !hasMore.value) return
+  while (!isSelectedValueInOptions() && hasMore.value) {
+    if (seq !== requestSeq) return
+    currentPage.value++
+    const { list: moreList, total: moreTotal } = await loadPageData(currentPage.value, keyword)
+    if (seq !== requestSeq) return
+    total.value = moreTotal
+    loadedCount += moreList.length
+    options.value = mergeUniqueOptions(options.value, moreList)
+    syncSelectedLabelsFromOptions()
+    hasMore.value = loadedCount < total.value && moreList.length > 0
+  }
+}
+
 // 加载数据
 async function loadData(reset = false) {
-  if (loading.value || (!hasMore.value && !reset)) {
+  if (!reset && (loading.value || !hasMore.value)) {
     return
   }
 
+  const seq = ++requestSeq
+  const keyword = searchQuery.value.trim()
   loading.value = true
+
+  if (reset) {
+    options.value = []
+    currentPage.value = 1
+    loadedCount = 0
+    hasMore.value = true
+  }
+  else {
+    currentPage.value++
+  }
+
   try {
-    if (reset) {
-      currentPage.value = 1
-    }
-    else {
-      currentPage.value++
-    }
+    const { list: newList, total: newTotal } = await loadPageData(currentPage.value, keyword)
+    if (seq !== requestSeq) return
 
-    const { list: newList, total: newTotal } = await loadPageData(currentPage.value)
     total.value = newTotal
+    loadedCount += newList.length
+    options.value = reset
+      ? mergeUniqueOptions([], newList)
+      : mergeUniqueOptions(options.value, newList)
+    syncSelectedLabelsFromOptions()
+
+    // 按接口实际返回条数判断是否还有更多，避免去重后重复翻页
+    hasMore.value = loadedCount < total.value && newList.length > 0
 
     if (reset) {
-      options.value = newList
-      currentPage.value = 1
-    }
-    else {
-      options.value = [...options.value, ...newList]
-    }
-
-    // 判断是否还有更多数据
-    hasMore.value = options.value.length < total.value
-
-    // 如果重置且有选中值但不在当前列表中，继续加载直到找到
-    if (reset && selectedValue.value && !isSelectedValueInOptions() && hasMore.value) {
-      // 继续加载更多数据，直到找到选中值或没有更多数据
-      while (!isSelectedValueInOptions() && hasMore.value) {
-        currentPage.value++
-        const { list: moreList, total: moreTotal } = await loadPageData(currentPage.value)
-        total.value = moreTotal
-        options.value = [...options.value, ...moreList]
-        hasMore.value = options.value.length < total.value
-
-        // 如果已经加载了所有数据还没找到，跳出循环
-        if (!hasMore.value) break
-      }
+      await ensureSelectedOptionsLoaded(seq, keyword)
     }
   }
   catch (error) {
+    if (seq !== requestSeq) return
     console.error('加载选项失败:', error)
     if (reset) {
       options.value = []
+      hasMore.value = false
     }
   }
   finally {
-    loading.value = false
+    if (seq === requestSeq) {
+      loading.value = false
+    }
   }
 }
 
@@ -204,6 +265,7 @@ function handleClear() {
 
 // 选择选项
 function handleSelect(option: any) {
+  rememberOptionLabel(option)
   if (props.multiple) {
     const currentValue = Array.isArray(_selectedValue.value) ? [..._selectedValue.value] : []
     const optionValue = option[props.valueKey]
@@ -242,32 +304,37 @@ function isSelected(option: any) {
 // 处理搜索输入
 function handleSearchInput(value: string) {
   searchQuery.value = value
-  // 清除之前的定时器
-  if (searchTimer.value) {
-    clearTimeout(searchTimer.value)
-  }
+  clearSearchTimer()
   // 防抖：300ms 后执行搜索
-  searchTimer.value = setTimeout(() => {
-    loadData(true)
+  searchTimer = setTimeout(() => {
+    searchTimer = undefined
+    void loadData(true)
   }, 300)
+}
+
+// 回车立即搜索
+function handleSearchEnter() {
+  clearSearchTimer()
+  void loadData(true)
 }
 
 // 清空搜索
 function clearSearch() {
+  clearSearchTimer()
   searchQuery.value = ''
-  loadData(true)
+  void loadData(true)
 }
 
 // 组件挂载时加载数据
 onMounted(() => {
-  loadData(true)
+  void loadData(true)
 })
 
 // 监听 extraParams 变化，重新加载数据
 watch(
   () => props.extraParams,
   () => {
-    loadData(true)
+    void loadData(true)
   },
   { deep: true },
 )
@@ -275,9 +342,12 @@ watch(
 // 监听下拉框打开，重新加载数据
 watch(visible, (val) => {
   if (val) {
-    loadData(true)
+    void loadData(true)
   }
   else {
+    clearSearchTimer()
+    requestSeq++
+    loading.value = false
     // 关闭时清空搜索
     if (props.filterable) {
       searchQuery.value = ''
@@ -285,33 +355,32 @@ watch(visible, (val) => {
   }
 })
 
-// 监听 modelValue 变化，如果值不在当前列表中，尝试加载
+// 监听 modelValue 变化，同步内部值并在已加载且未搜索时按需补齐选项
 watch(
   () => props.modelValue,
   async (newVal) => {
     _selectedValue.value = newVal ?? null
-    if (newVal && !isSelectedValueInOptions() && !loading.value) {
-      // 如果选中值不在当前列表中，尝试加载更多数据
-      if (hasMore.value) {
-        // 先尝试加载更多页，看是否能找到
-        while (!isSelectedValueInOptions() && hasMore.value && !loading.value) {
-          currentPage.value++
-          try {
-            const { list: moreList, total: moreTotal } = await loadPageData(currentPage.value)
-            total.value = moreTotal
-            options.value = [...options.value, ...moreList]
-            hasMore.value = options.value.length < total.value
-            if (!hasMore.value) break
-          }
-          catch (error) {
-            console.error('加载选项失败:', error)
-            break
-          }
+    syncSelectedLabelsFromOptions()
+    const keyword = searchQuery.value.trim()
+    if (!keyword && loadedCount > 0 && hasSelectedValue.value && !isSelectedValueInOptions() && !loading.value && hasMore.value) {
+      const seq = requestSeq
+      loading.value = true
+      try {
+        await ensureSelectedOptionsLoaded(seq, keyword)
+      }
+      catch (error) {
+        if (seq === requestSeq) {
+          console.error('加载选项失败:', error)
+        }
+      }
+      finally {
+        if (seq === requestSeq) {
+          loading.value = false
         }
       }
     }
   },
-  { immediate: false },
+  { immediate: true },
 )
 
 // 暴露刷新方法，允许外部手动刷新
@@ -337,13 +406,13 @@ defineExpose({
         >
           <div v-if="multiple" class="pagination-select-tags">
             <el-tag
-              v-for="(val, index) in (Array.isArray(_selectedValue) ? _selectedValue : [])"
-              :key="index"
+              v-for="val in (Array.isArray(_selectedValue) ? _selectedValue : [])"
+              :key="val"
               closable
               size="small"
               @close="handleSelect({ [valueKey]: val } as any)"
             >
-              {{ options.find(opt => opt[valueKey] === val)?.[labelKey] || val }}
+              {{ getOptionLabel(val) || val }}
             </el-tag>
             <span
               v-if="!_selectedValue || (Array.isArray(_selectedValue) && _selectedValue.length === 0)"
@@ -358,7 +427,7 @@ defineExpose({
           </div>
           <span class="pagination-select-suffix">
             <el-icon
-              v-if="clearable && _selectedValue" class="pagination-select-clear"
+              v-if="clearable && hasSelectedValue && !disabled" class="pagination-select-clear"
               @click.stop="handleClear"
             >
               <Close />
@@ -377,18 +446,19 @@ defineExpose({
           size="small"
           @input="handleSearchInput"
           @clear="clearSearch"
+          @keydown.enter.prevent="handleSearchEnter"
         />
       </div>
       <el-scrollbar height="300px" @end-reached="handleEndReached">
         <div class="pagination-select-options">
           <div
-            v-for="option in options" :key="option[valueKey]" class="pagination-select-option"
+            v-for="(option, index) in options" :key="getOptionKey(option, index)" class="pagination-select-option"
             :class="{ 'is-selected': isSelected(option), 'is-multiple': multiple }" @click="handleSelect(option)"
           >
             <el-checkbox v-if="multiple" :model-value="isSelected(option)" @click.stop />
             <span class="pagination-select-option-label">{{ option[labelKey] }}</span>
           </div>
-          <div v-if="loading && options.length > 0" class="pagination-select-loading">
+          <div v-if="loading" class="pagination-select-loading">
             加载中...
           </div>
           <div v-if="!hasMore && options.length > 0" class="pagination-select-no-more">
