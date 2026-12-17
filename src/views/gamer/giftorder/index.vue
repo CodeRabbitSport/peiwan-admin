@@ -183,17 +183,15 @@ onMounted(() => {
       label-width="68px"
     >
       <el-form-item label="赠送人" prop="senderId">
-        <UserMultiSelectInput
+        <UserSelectInput
           v-model="queryParams.senderId"
-          :multiple="false"
           placeholder="请选择用户"
           @change="handleQuery"
         />
       </el-form-item>
       <el-form-item label="被赠送人" prop="receiverId" label-width="100px">
-        <UserMultiSelectInput
+        <UserSelectInput
           v-model="queryParams.receiverId"
-          :multiple="false"
           placeholder="请选择用户"
           @change="handleQuery"
         />

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { nextTick, reactive, ref, watch } from 'vue'
+import { nextTick, reactive, ref, shallowRef, watch } from 'vue'
 
 import { UserInfoApi } from '@/api/gamer/userinfo'
 
@@ -8,11 +8,11 @@ interface Emits {
 }
 
 const emit = defineEmits<Emits>()
-const visible = ref(false)
-const loading = ref(false)
+const visible = shallowRef(false)
+const loading = shallowRef(false)
 const list = ref<any[]>([])
-const total = ref(0)
-const currentUser = ref<any>(null)
+const total = shallowRef(0)
+const currentUser = shallowRef<any>(null)
 const queryParams = reactive({
   pageNo: 1,
   pageSize: 10,
@@ -24,24 +24,25 @@ const queryParams = reactive({
 })
 const queryFormRef = ref()
 const tableRef = ref<{ clearSelection: () => void, toggleRowSelection: (row: any, selected?: boolean) => void } | null>(null)
-const isProgrammaticSelection = ref(false)
+const isProgrammaticSelection = shallowRef(false)
 
 function open(selectedUserId?: number, categoryType?: number, categoryId?: number) {
   visible.value = true
   currentUser.value = selectedUserId ? { id: selectedUserId } : null
-  if (selectedUserId)
-    queryParams.id = selectedUserId
-  if (categoryType)
-    queryParams.categoryType = categoryType
-  if (categoryId)
-    queryParams.categoryId = categoryId
+  queryParams.id = selectedUserId
+  queryParams.phone = undefined
+  queryParams.nickname = undefined
+  queryParams.categoryType = categoryType
+  queryParams.categoryId = categoryId
   handleQuery()
 }
 
 async function getList() {
   loading.value = true
   try {
-    const data = await UserInfoApi.getUserInfoPageByLevel(queryParams)
+    const data = (queryParams.categoryType || queryParams.categoryId)
+      ? await UserInfoApi.getUserInfoPageByLevel(queryParams)
+      : await UserInfoApi.getUserInfoPage(queryParams)
     list.value = data.list
     total.value = data.total
     await nextTick()
@@ -68,6 +69,9 @@ function handleQuery() {
 
 function resetQuery() {
   queryFormRef.value?.resetFields()
+  queryParams.id = undefined
+  queryParams.phone = undefined
+  queryParams.nickname = undefined
   currentUser.value = null
   handleQuery()
 }
@@ -125,6 +129,7 @@ defineExpose({ open })
         :inline="true"
         :model="queryParams"
         label-width="80px"
+        @submit.prevent="handleQuery"
       >
         <el-form-item label="用户ID" prop="id">
           <el-input
@@ -132,6 +137,7 @@ defineExpose({ open })
             placeholder="请输入用户ID"
             clearable
             class="!w-[220px]"
+            @keyup.enter="handleQuery"
           />
         </el-form-item>
         <!-- 昵称 -->
@@ -141,6 +147,7 @@ defineExpose({ open })
             placeholder="请输入昵称"
             clearable
             class="!w-[220px]"
+            @keyup.enter="handleQuery"
           />
         </el-form-item>
         <el-form-item label="手机号" prop="phone">
@@ -149,6 +156,7 @@ defineExpose({ open })
             placeholder="请输入手机号"
             clearable
             class="!w-[220px]"
+            @keyup.enter="handleQuery"
           />
         </el-form-item>
         <el-form-item>

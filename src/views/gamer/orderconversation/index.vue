@@ -143,9 +143,8 @@ onMounted(() => {
       </el-form-item>
       <!-- 客户ID -->
       <el-form-item label="客户ID" prop="customerId">
-        <UserMultiSelectInput
+        <UserSelectInput
           v-model="queryParams.customerId"
-          :multiple="false"
           placeholder="请选择客户"
           @change="handleQuery"
         />

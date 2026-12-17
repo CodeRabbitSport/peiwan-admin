@@ -3,7 +3,7 @@ import type { LevelApply } from '@/api/gamer/levelapply'
 import { LevelApply_syncUserGameRegion, LevelApplyApi } from '@/api/gamer/levelapply'
 import { LevelConfigApi } from '@/api/gamer/levelconfig'
 import CategorySelect from '@/components/CategorySelect/index.vue'
-import UserMultiSelectInput from '@/components/UserSelectInput/UserMultiSelectInput.vue'
+import UserSelectInput from '@/components/UserSelectInput/index.vue'
 import { fenToYuan } from '@/utils'
 import { dateFormatter } from '@/utils/formatTime'
 import { checkPermi } from '@/utils/permission'
@@ -232,9 +232,8 @@ onMounted(() => {
       label-width="68px"
     >
       <el-form-item label="用户ID" prop="userId">
-        <UserMultiSelectInput
+        <UserSelectInput
           v-model="queryParams.userId"
-          :multiple="false"
           :category-type="2"
           placeholder="请选择用户"
           @change="handleQuery"

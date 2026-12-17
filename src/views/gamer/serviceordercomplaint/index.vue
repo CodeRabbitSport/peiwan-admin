@@ -2,7 +2,7 @@
 import { ServiceOrderApi } from '@/api/gamer/serviceorder'
 import type { ServiceOrderComplaint } from '@/api/gamer/serviceordercomplaint'
 import { ServiceOrderComplaintApi } from '@/api/gamer/serviceordercomplaint'
-import UserMultiSelectInput from '@/components/UserSelectInput/UserMultiSelectInput.vue'
+import UserSelectInput from '@/components/UserSelectInput/index.vue'
 import { useUserStore } from '@/store/modules/user'
 import { fenToYuan } from '@/utils'
 import download from '@/utils/download'
@@ -301,9 +301,8 @@ onMounted(() => {
         />
       </el-form-item>
       <el-form-item label="用户ID" prop="userId">
-        <UserMultiSelectInput
+        <UserSelectInput
           v-model="queryParams.userId"
-          :multiple="false"
           placeholder="请选择用户"
           @change="handleQuery"
         />

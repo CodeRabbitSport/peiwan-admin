@@ -18,7 +18,6 @@ import { UserInfoApi } from '@/api/gamer/userinfo'
 import ResponsiveFold from '@/components/ResponsiveFold/index.vue'
 import UserSelectInput from '@/components/UserSelectInput/index.vue'
 import UserInfoPickerDialog from '@/components/UserSelectInput/UserInfoPickerDialog.vue'
-import UserMultiSelectInput from '@/components/UserSelectInput/UserMultiSelectInput.vue'
 import download from '@/utils/download'
 import AccOrderConversationMessage from '@/views/gamer/accorderconversationmessage/index.vue'
 import OrderSmsDialog from '@/views/gamer/components/OrderSmsDialog.vue'
@@ -554,9 +553,8 @@ async function openAccOrderConversationByOrderId(orderId: number) {
           />
         </el-form-item>
         <el-form-item label="用户ID" prop="userId">
-          <UserMultiSelectInput
+          <UserSelectInput
             v-model="queryParams.userId"
-            :multiple="false"
             placeholder="请选择用户"
             @change="handleQuery"
           />

@@ -39,6 +39,7 @@ function initInternalValue() {
   else {
     internalValue.value = (props.modelValue ? [props.modelValue as string | number] : []) as Array<string | number>
   }
+  displayTagValues.value = internalValue.value.map(v => String(v))
 }
 initInternalValue()
 
@@ -100,28 +101,68 @@ function handleConfirm(users: any[]) {
 }
 
 function handleTagUpdate(val: string[]) {
-  // 仅支持删除tag，不支持新增（通过弹窗选择）
   if (val.length > displayTagValues.value.length) {
-    // 恢复为原有的，忽略新增
-    displayTagValues.value = [...displayTagValues.value]
+    const addedRaw = val.slice(displayTagValues.value.length)
+    const addedIds: Array<string | number> = []
+    for (const raw of addedRaw) {
+      const digits = String(raw).replace(/\D+/g, '')
+      if (!digits) continue
+      const id = Number.isSafeInteger(Number(digits)) ? Number(digits) : digits
+      if (!internalValue.value.some(existing => String(existing) === String(id))
+        && !addedIds.some(existing => String(existing) === String(id))) {
+        addedIds.push(id)
+      }
+    }
+    if (!addedIds.length) {
+      displayTagValues.value = [...displayTagValues.value]
+      return
+    }
+    if (!props.multiple) {
+      const id = addedIds[addedIds.length - 1]
+      const user = { id }
+      selectedUsers.value = [user]
+      internalValue.value = [id]
+      displayTagValues.value = [String(id)]
+      emit('update:modelValue', id)
+      emit('change', id, user)
+      return
+    }
+    const newUsers = addedIds.map(id => ({ id }))
+    selectedUsers.value = [...selectedUsers.value, ...newUsers]
+    internalValue.value = [...internalValue.value, ...addedIds]
+    displayTagValues.value = [...displayTagValues.value, ...addedIds.map(String)]
+    emit('update:modelValue', internalValue.value)
+    emit('change', internalValue.value, selectedUsers.value)
     return
   }
-  // 根据保留的名称过滤选中用户与ID
-  const keepNameSet = new Set(val)
-  const keptUsers = selectedUsers.value.filter(u => keepNameSet.has(u.nickname || String(u.id)))
-  selectedUsers.value = keptUsers
-  internalValue.value = keptUsers.map(u => u.id)
-  displayTagValues.value = keptUsers.map(u => u.nickname || String(u.id))
+
+  // 删除 tag：按标签对应项保留 ID 与已选用户
+  const remainingCounts = new Map<string, number>()
+  for (const tag of val) {
+    remainingCounts.set(tag, (remainingCounts.get(tag) || 0) + 1)
+  }
+  const nextIds: Array<string | number> = []
+  const nextTags: string[] = []
+  displayTagValues.value.forEach((tag, idx) => {
+    const count = remainingCounts.get(tag) || 0
+    if (count > 0 && idx < internalValue.value.length) {
+      remainingCounts.set(tag, count - 1)
+      nextIds.push(internalValue.value[idx])
+      nextTags.push(tag)
+    }
+  })
+  const keptIdSet = new Set(nextIds.map(String))
+  selectedUsers.value = selectedUsers.value.filter(u => keptIdSet.has(String(u.id)))
+  internalValue.value = nextIds
+  displayTagValues.value = nextTags
 
   if (!props.multiple) {
-    // 单选模式
-    const emitValue = keptUsers.length > 0 ? keptUsers[0].id : undefined
-    const emitUser = keptUsers.length > 0 ? keptUsers[0] : undefined
+    const emitValue = nextIds.length > 0 ? nextIds[0] : undefined
+    const emitUser = selectedUsers.value.length > 0 ? selectedUsers.value[0] : undefined
     emit('update:modelValue', emitValue)
     emit('change', emitValue, emitUser)
   }
   else {
-    // 多选模式
     emit('update:modelValue', internalValue.value)
     emit('change', internalValue.value, selectedUsers.value)
   }
@@ -138,8 +179,8 @@ function handleTagUpdate(val: string[]) {
       @update:model-value="handleTagUpdate"
     >
       <template #suffix>
-        <el-button :icon="Search" link @click="handleOpen" />
-        <el-button :icon="CloseBold" link @click="handleClear" />
+        <el-button :icon="Search" :disabled="disabled" link @click="handleOpen" />
+        <el-button :icon="CloseBold" :disabled="disabled" link @click="handleClear" />
       </template>
     </el-input-tag>
     <UserInfoMultiPickerDialog ref="pickerRef" :multiple="multiple" :category-type="categoryType" @confirm="handleConfirm" />
