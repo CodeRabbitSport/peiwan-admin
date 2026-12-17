@@ -105,16 +105,16 @@ function resetForm() {
       </el-form-item>
       <el-form-item label="提现渠道" prop="channel">
         <el-radio-group v-model="formData.channel">
-          <el-radio value="1">
+          <el-radio :value="1">
             微信收款
           </el-radio>
-          <el-radio value="2">
+          <el-radio :value="2">
             支付宝收款
           </el-radio>
-          <el-radio value="3">
+          <el-radio :value="3">
             银行卡收款
           </el-radio>
-          <el-radio value="4">
+          <el-radio :value="4">
             支付宝账号收款
           </el-radio>
         </el-radio-group>
@@ -134,10 +134,13 @@ function resetForm() {
       <el-form-item label="收款二维码URL" prop="qrCodeUrl">
         <UploadImg v-model="formData.qrCodeUrl" />
       </el-form-item>
-      <el-form-item label="是否默认账户 0否 1是" prop="isDefault">
+      <el-form-item label="是否默认账户" prop="isDefault">
         <el-radio-group v-model="formData.isDefault">
-          <el-radio value="1">
-            请选择字典生成
+          <el-radio :value="false">
+            否
+          </el-radio>
+          <el-radio :value="true">
+            是
           </el-radio>
         </el-radio-group>
       </el-form-item>

@@ -15,8 +15,8 @@
       </el-form-item>
       <el-form-item label="是否多选" prop="multiple">
         <el-select v-model="formData.multiple" placeholder="请选择是否多选">
-          <el-option label="单选" value="0" />
-          <el-option label="多选" value="1" />
+          <el-option label="单选" :value="0" />
+          <el-option label="多选" :value="1" />
         </el-select>
       </el-form-item>
       <el-form-item label="截止时间" prop="deadline">

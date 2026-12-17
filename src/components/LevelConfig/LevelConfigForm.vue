@@ -74,6 +74,8 @@ const formData = ref<Partial<LevelConfig>>({
 })
 // 游戏区服价差动态表单字段（仅陪玩使用）
 const orderReceivingRegionFields = ref<Array<{ region: string, price: number }>>([{ region: '', price: 0 }])
+// 已选商品（跨页保留）
+const selectedProductMap = ref<Map<number, Product>>(new Map())
 
 const categoryOptions = ref<ProductCategory[]>([])
 
@@ -154,9 +156,9 @@ async function open(type: string, id?: number) {
       formData.value = await LevelConfigApi.getLevelConfig(id)
       formData.value.dailyWithdrawalLimit ??= 1
       formData.value.depositFee = formData.value.depositFee != null ? formData.value.depositFee / 100 : undefined
-      formData.value.dailyOrderFeeLimit = formData.value.dailyOrderFeeLimit ? formData.value.dailyOrderFeeLimit / 100 : undefined
+      formData.value.dailyOrderFeeLimit = formData.value.dailyOrderFeeLimit != null ? formData.value.dailyOrderFeeLimit / 100 : undefined
       // 单价：分转元（仅陪玩）
-      if (props.categoryType === 1 && formData.value.unitPrice) {
+      if (props.categoryType === 1 && formData.value.unitPrice != null) {
         formData.value.unitPrice = formData.value.unitPrice / 100
       }
       // 初始化游戏区服价差字段（仅陪玩）
@@ -235,12 +237,12 @@ async function submitForm() {
   // 提交请求
   formLoading.value = true
   try {
-    const data = formData.value as unknown as LevelConfig
-    data.depositFee = typeof data.depositFee === 'number' ? data.depositFee * 100 : undefined
-    data.dailyOrderFeeLimit = typeof data.dailyOrderFeeLimit === 'number' ? data.dailyOrderFeeLimit * 100 : undefined
+    const data = { ...formData.value } as unknown as LevelConfig
+    data.depositFee = typeof data.depositFee === 'number' ? Math.round(data.depositFee * 100) : undefined
+    data.dailyOrderFeeLimit = typeof data.dailyOrderFeeLimit === 'number' ? Math.round(data.dailyOrderFeeLimit * 100) : undefined
     // 单价：元转分（仅陪玩）
-    if (props.categoryType === 1 && data.unitPrice) {
-      data.unitPrice = data.unitPrice * 100
+    if (props.categoryType === 1 && data.unitPrice != null && String(data.unitPrice).trim() !== '') {
+      data.unitPrice = Math.round(Number(data.unitPrice) * 100)
     }
     // 游戏区服价差配置（仅陪玩）
     if (props.categoryType === 1) {
@@ -332,6 +334,7 @@ function resetForm() {
     orderReceivingRegion: undefined,
   }
   orderReceivingRegionFields.value = [{ region: '', price: 0 }]
+  selectedProductMap.value.clear()
   formRef.value?.resetFields()
 }
 
@@ -347,15 +350,13 @@ const productQuery = reactive({
   productTitle: '',
 })
 
-// 已选商品（跨页保留）
-const selectedProductMap = ref<Map<number, Product>>(new Map())
 const selectedProductIds = computed(() => Array.from(selectedProductMap.value.keys()))
 const selectedProductNamesDisplay = computed(() =>
   selectedProductMap.value.size > 0
     ? Array.from(selectedProductMap.value.values())
         .map(p => p.productTitle || `#${p.id}`)
         .join(', ')
-    : '',
+    : (formData.value.restrictedProductIds || ''),
 )
 
 async function openProductSelector() {
@@ -639,8 +640,8 @@ function clearSelectedProducts() {
         <el-form-item label="可自主取消接单订单" prop="canCancelOrder">
           <el-switch
             v-model="formData.canCancelOrder"
-            :active-value="1"
-            :inactive-value="0"
+            :active-value="true"
+            :inactive-value="false"
             active-text="有"
             inactive-text="无"
           />
@@ -648,8 +649,8 @@ function clearSelectedProducts() {
         <el-form-item label="可自主退款接单订单" prop="canRefundOrder">
           <el-switch
             v-model="formData.canRefundOrder"
-            :active-value="1"
-            :inactive-value="0"
+            :active-value="true"
+            :inactive-value="false"
             active-text="有"
             inactive-text="无"
           />
