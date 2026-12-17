@@ -8,6 +8,7 @@ import { AccOrderApi } from '@/api/gamer/accorder'
 import type { OrderOpHistory } from '@/api/gamer/orderophistory'
 import { OrderOpHistoryApi } from '@/api/gamer/orderophistory'
 import { ServiceOrderApi } from '@/api/gamer/serviceorder'
+import { hasPermission } from '@/directives/permission/hasPermi'
 
 import OrderActions from './OrderActions.vue'
 import OrderChat from './OrderChat.vue'
@@ -15,6 +16,7 @@ import OrderFacts from './OrderFacts.vue'
 import { orderLevelNames, orderLevelsKey, orderProductImage } from './orderLevels'
 import OrderRawFields from './OrderRawFields.vue'
 import {
+  isOrderCompensationEditable,
   isOrderRefunded,
   orderDuration,
   orderGameCard,
@@ -88,6 +90,8 @@ const activeAcceptors = computed(() => {
 })
 const totalAcceptorIncome = computed(() => Number(order.value?.acceptorAmount || 0)
   + (props.type === 'fighter' ? Number(order.value?.compensationAmount || 0) : 0))
+const canEditCompensation = computed(() => isOrderCompensationEditable(order.value, props.type)
+  && hasPermission(['gamer:service-order:update']))
 
 const moneyTiles = computed(() => {
   const row = order.value
@@ -96,7 +100,7 @@ const moneyTiles = computed(() => {
     { label: '订单金额', value: row.totalAmount },
     { label: '实付金额', value: row.actualAmount },
     { label: '已退金额', value: orderRefundedAmount(row) },
-
+    ...(props.type === 'fighter' ? [{ label: '炸单金额', value: row.compensationAmount ?? 0 }] : []),
   ]
 })
 const progress = computed(() => {
@@ -534,13 +538,23 @@ defineExpose({ open, refresh, close })
               /><p class="allocation-note">
                 此处为订单记录的分配金额，实际到账以资金流水为准。
               </p>
-            </section><section v-if="type === 'fighter' && Number(order.compensationAmount) > 0" class="detail-panel">
-              <h3>炸单补偿</h3>
+            </section><section v-if="type === 'fighter'" class="detail-panel">
+              <div class="panel-heading">
+                <h3>炸单补偿</h3>
+                <el-button
+                  v-if="canEditCompensation"
+                  link
+                  type="primary"
+                  @click="emit('action', 'compensation', order)"
+                >
+                  修改炸单金额
+                </el-button>
+              </div>
               <div class="allocation">
                 <span>原打手佣金</span><strong>{{ orderMoney(order.acceptorAmount) }}</strong>
               </div>
               <div class="allocation">
-                <span>累计补偿（不抽成）</span><strong>{{ orderMoney(order.compensationAmount) }}</strong>
+                <span>累计补偿（不抽成）</span><strong>{{ orderMoney(order.compensationAmount ?? 0) }}</strong>
               </div>
               <div v-if="order.compensationStatus !== 2" class="allocation">
                 <span>完单打手总佣金</span><strong>{{ orderMoney(totalAcceptorIncome) }}</strong>
@@ -549,7 +563,7 @@ defineExpose({ open, refresh, close })
                 <span>补偿状态</span><strong>{{ compensationStatus }}</strong>
               </div>
               <p class="allocation-note">
-                {{ order.compensationStatus === 2 ? `已额外转入老板钻石余额 ${(Number(order.compensationAmount) / 100).toFixed(2)}钻，原支付款退款金额单独记录。` : '完单时补偿全额另加，多人平分；退款成功后补偿转入老板钻石余额，原支付款按原渠道退回。' }}
+                {{ order.compensationStatus === 2 ? `已额外转入老板钻石余额 ${(Number(order.compensationAmount || 0) / 100).toFixed(2)}钻，原支付款退款金额单独记录。` : '完单时补偿全额另加，多人平分；退款成功后补偿转入老板钻石余额，原支付款按原渠道退回。客服人工修改金额时不扣减打手余额。' }}
               </p>
               <div v-for="record in compensationRecords" :key="record.id" class="allocation">
                 <span>{{ record.nickname || `用户 ${record.acceptorId}` }}<small class="block-secondary">{{ orderTime(record.cancelTime) }} · 已扣款</small></span>

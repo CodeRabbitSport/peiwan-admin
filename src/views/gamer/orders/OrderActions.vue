@@ -7,6 +7,7 @@ import { hasPermission } from '@/directives/permission/hasPermi'
 import { getTenantId } from '@/utils/auth'
 
 import OrderOperationRecords from './OrderOperationRecords.vue'
+import { isOrderCompensationEditable } from './orderTypes'
 
 const props = defineProps<{
   type: OrderType
@@ -80,6 +81,11 @@ const actions = computed(() => {
         && hasPermission([`${prefix}audit-complete`]),
     },
     {
+      key: 'compensation',
+      label: '修改炸单金额',
+      show: isOrderCompensationEditable(row, props.type) && hasPermission([`${prefix}update`]),
+    },
+    {
       key: 'review',
       label: '退款审核',
       show: canManage && row.orderStatus === 4 && hasPermission([`${prefix}audit-refund`]),
@@ -139,7 +145,7 @@ const menuGroups = computed(() => {
   })
   return {
     refund: children(['review', 'refund']),
-    status: children(['edit', 'assign', 'transfer', 'complete', 'rejectComplete', 'cancel', 'delete']),
+    status: children(['edit', 'assign', 'transfer', 'complete', 'rejectComplete', 'compensation', 'cancel', 'delete']),
     notification: children(['sms']),
   }
 })

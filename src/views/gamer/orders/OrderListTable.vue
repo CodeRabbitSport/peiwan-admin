@@ -93,6 +93,9 @@ function statusTags(row: OrderRecord): TableStatusTag[] {
               <div>
                 <dt>到手金额</dt><dd>{{ orderMoney(row.acceptorAmount) }}</dd>
               </div>
+              <div v-if="type === 'fighter'">
+                <dt>炸单金额</dt><dd><strong>{{ orderMoney(row.compensationAmount ?? 0) }}</strong></dd>
+              </div>
               <div>
                 <dt>支付方式</dt><dd>
                   <el-tag :type="payChannel(row).type" effect="light" size="small" class="order-status-tag">

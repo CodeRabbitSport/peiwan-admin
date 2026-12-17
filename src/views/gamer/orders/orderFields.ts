@@ -88,6 +88,7 @@ const fighterFields: OrderField[] = [
   { key: 'actualAmount', label: '实际支付', group: '金额与优惠', kind: 'money' },
   { key: 'platformFee', label: '原平台分配金额', group: '金额与优惠', kind: 'money' },
   { key: 'acceptorAmount', label: '原接单人分配金额', group: '金额与优惠', kind: 'money' },
+  { key: 'compensationAmount', label: '炸单补偿金额', group: '金额与优惠', kind: 'money' },
   { key: 'userCouponId', label: '用户优惠券记录 ID', group: '金额与优惠', kind: 'text' },
   { key: 'couponId', label: '优惠券 ID', group: '金额与优惠', kind: 'text' },
   { key: 'deadlineTime', label: '订单截止时间', group: '履约与人员', kind: 'time' },

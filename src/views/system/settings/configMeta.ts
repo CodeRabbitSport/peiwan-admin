@@ -64,6 +64,7 @@ export const SYSTEM_META: Record<string, Meta> = {
   notificationConfigOrderAcceptedGreeting: { title: '接单欢迎语', group: NOTICE, desc: '接单后以接单人身份在订单聊天中自动发送的第一条消息，留空使用默认文案' },
   siteConfigEnableMiniProgramRealName: { title: '开启小程序/H5 实名认证', group: SITE, desc: '开启后，小程序和 H5 用户须完成实名认证后才能下单，包含商品和陪玩派单' },
   siteConfigEnableAliyunRealName: { title: '开启实名接口核验', group: SITE, desc: '默认开启，使用当前租户选择的接口核验姓名与身份证；关闭后仅校验身份证格式、满18周岁和校验位' },
+  siteConfigEnableCancelCompensation: { title: '取消接单炸单补偿', group: SITE, desc: '开启后，打手取消已确认接单时弹窗确认是否炸单并扣款补偿；关闭后直接取消接单，不弹窗也不扣款' },
   copywritingConfigEscortText: nav('护航文字'),
   copywritingConfigCompanionText: nav('陪玩文字'),
   copywritingConfigRankText: nav('排行榜文字'),

@@ -13,6 +13,7 @@ const LEGACY_SYSTEM = [
   'siteHistoryAcceptors',
   'siteConfigEnableAlgoCaptcha',
   'siteConfigEnableDispatchingOrder',
+  'siteConfigEnableCancelCompensation',
   'siteConfigCustomerServiceLink',
   'siteConfigMerchantCustomerServiceTitle',
   'siteConfigMerchantCustomerServiceLink',

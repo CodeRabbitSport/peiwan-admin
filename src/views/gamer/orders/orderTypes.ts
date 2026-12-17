@@ -17,6 +17,7 @@ export type OrderAction
     | 'sms'
     | 'complete'
     | 'rejectComplete'
+    | 'compensation'
     | 'review'
     | 'refund'
     | 'cancel'
@@ -70,6 +71,15 @@ export function payChannel(row: OrderRecord): { text: string, type: TagType } {
 
 export function orderMoney(value: unknown) {
   return value == null || value === '' ? '—' : `¥${fenToYuan(Number(value))}`
+}
+
+export function isOrderCompensationEditable(row: OrderRecord | undefined, type: OrderType): boolean {
+  return type === 'fighter'
+    && !!row
+    && row.canManageOrder !== false
+    && Number(row.payStatus) === 1
+    && [1, 4, 6].includes(Number(row.orderStatus ?? -1))
+    && Number(row.compensationStatus || 0) === 0
 }
 
 // 使用下单时保存的金额快照，避免商品当前配置影响历史订单。

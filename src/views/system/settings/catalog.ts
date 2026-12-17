@@ -42,6 +42,7 @@ export const CATEGORIES: Category[] = [
       custom('AutoPickOrderField', '自动接单模式', '开启后同步更新所有用户服务状态', ['appConfigEnableAutoPickOrder']),
       sw('siteConfigEnableAlgoCaptcha', '算术验证码', '接单时启用算术验证码校验'),
       sw('siteConfigEnableDispatchingOrder', '订单列表延迟', '开启接单列表延迟展示'),
+      sw('siteConfigEnableCancelCompensation', '取消接单炸单补偿', '开启后，打手取消已确认接单时弹窗确认是否炸单并扣款补偿；关闭后直接取消接单，不弹窗也不扣款'),
     ] },
     { id: 'region', name: '区服入口', fields: [
       sw('siteConfigEnableMobileRegion', '手机端区服', '在客户端展示手机端区服入口；与电脑端至少开启一个'),
