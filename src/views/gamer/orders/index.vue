@@ -86,11 +86,11 @@ watch(
 
 <style scoped>
 .order-type-tabs {
-  margin-bottom: 20px;
-  padding: 0 20px;
+  margin-bottom: 14px;
+  padding: 0 18px;
   background: var(--el-bg-color);
   border: 1px solid var(--el-border-color-light);
-  border-radius: 6px;
+  border-radius: 8px;
 }
 .order-type-tabs :deep(.el-tabs__header) {
   margin-bottom: 0;
@@ -99,8 +99,9 @@ watch(
   display: none;
 }
 .order-type-tabs :deep(.el-tabs__item) {
-  height: 58px;
-  font-size: 15px;
+  height: 48px;
+  font-size: 14px;
+  font-weight: 500;
 }
 .order-type-label {
   display: flex;

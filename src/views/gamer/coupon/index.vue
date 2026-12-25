@@ -7,6 +7,7 @@ import { dateFormatter } from '@/utils/formatTime'
 import { isEmpty } from '@/utils/is'
 
 import CouponForm from './CouponForm.vue'
+import CouponGrantDialog from './CouponGrantDialog.vue'
 
 /** 优惠券 列表 */
 defineOptions({ name: 'Coupon' })
@@ -78,6 +79,12 @@ function openForm(type: string, id?: number) {
   formRef.value.open(type, id)
 }
 
+/** 发放优惠券弹窗 */
+const grantDialogRef = ref<InstanceType<typeof CouponGrantDialog>>()
+function openGrantDialog(coupon?: Coupon) {
+  grantDialogRef.value?.open(coupon)
+}
+
 /** 切换上/下架状态 */
 async function handleToggleIndexGet(row: Coupon) {
   try {
@@ -107,6 +114,11 @@ async function handleDelete(id: number) {
   catch { }
 }
 
+const checkedIds = ref<number[]>([])
+function handleRowCheckboxChange(records: Coupon[]) {
+  checkedIds.value = records.map(item => item.id)
+}
+
 /** 批量删除优惠券 */
 async function handleDeleteBatch() {
   try {
@@ -120,13 +132,8 @@ async function handleDeleteBatch() {
   catch { }
 }
 
-const checkedIds = ref<number[]>([])
-function handleRowCheckboxChange(records: Coupon[]) {
-  checkedIds.value = records.map(item => item.id)
-}
-
 /** 导出按钮操作 */
-async function handleExport() {
+async function _handleExport() {
   try {
     // 导出的二次确认
     await message.exportConfirm()
@@ -201,6 +208,9 @@ onMounted(() => {
         <el-button v-hasPermi="['gamer:coupon:create']" type="primary" plain @click="openForm('create')">
           <Icon icon="ep:plus" class="mr-[5px]" /> 新增
         </el-button>
+        <el-button type="primary" @click="openGrantDialog()">
+          <Icon icon="ep:Position" class="mr-[5px]" /> 发券
+        </el-button>
         <el-button
           v-hasPermi="['gamer:coupon:delete']" type="danger" plain :disabled="isEmpty(checkedIds)"
           @click="handleDeleteBatch"
@@ -250,8 +260,15 @@ onMounted(() => {
       <!-- <el-table-column label="最大领取次数" align="center" prop="maxIndexGet" width="120px" /> -->
 
       <el-table-column label="创建时间" align="center" prop="createTime" :formatter="dateFormatter" width="180px" />
-      <el-table-column label="操作" align="center" min-width="120px">
+      <el-table-column label="操作" align="center" min-width="160px">
         <template #default="scope">
+          <el-button
+            link
+            type="primary"
+            @click="openGrantDialog(scope.row)"
+          >
+            发券
+          </el-button>
           <el-button
             v-hasPermi="['gamer:coupon:update']"
             link
@@ -280,4 +297,5 @@ onMounted(() => {
 
   <!-- 表单弹窗：添加/修改 -->
   <CouponForm ref="formRef" @success="getList" />
+  <CouponGrantDialog ref="grantDialogRef" @success="getList" />
 </template>

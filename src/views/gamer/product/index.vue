@@ -21,8 +21,13 @@ defineOptions({ name: 'Product' })
 
 const message = useMessage() // 消息弹窗
 const { t } = useI18n() // 国际化
+const route = useRoute()
 
 type DisplayPlatform = 'web' | 'miniProgram'
+
+function getProductCoverList(row: Product): string[] {
+  return [row.productMainCover, row.productDetailCover].filter((url): url is string => Boolean(url))
+}
 
 const loading = ref(true) // 列表的加载中
 const list = ref<Product[]>([]) // 列表的数据
@@ -71,7 +76,7 @@ async function loadLevelOptions() {
 }
 
 // 将 productLevel（可能为字符串逗号分隔）解析为等级名称数组
-function parseLevelNames(val: string | number[] | undefined) {
+function _parseLevelNames(val: string | number[] | undefined) {
   if (!val) return [] as string[]
   const ids = Array.isArray(val)
     ? (val as number[])
@@ -270,9 +275,25 @@ async function changeWebVisibility(row: Product) {
 
 /** 初始化 */
 onMounted(() => {
+  const incomingCategoryId = Number(route.query.categoryId)
+  if (Number.isFinite(incomingCategoryId) && incomingCategoryId > 0) {
+    queryParams.categoryId = incomingCategoryId as any
+  }
   getList()
   loadLevelOptions()
 })
+
+watch(
+  () => route.query.categoryId,
+  (val) => {
+    const parsed = Number(val)
+    const nextId = Number.isFinite(parsed) && parsed > 0 ? (parsed as any) : undefined
+    if (queryParams.categoryId !== nextId) {
+      queryParams.categoryId = nextId
+      handleQuery()
+    }
+  },
+)
 </script>
 
 <template>
@@ -371,6 +392,39 @@ onMounted(() => {
     >
       <el-table-column type="selection" width="55" />
       <el-table-column label="ID" align="center" prop="id" width="80" />
+      <el-table-column label="商品封面" align="center" width="100" :show-overflow-tooltip="false">
+        <template #default="{ row }">
+          <el-image
+            v-if="getProductCoverList(row).length"
+            :src="getProductCoverList(row)[0]"
+            :preview-src-list="getProductCoverList(row)"
+            fit="cover"
+            class="h-[56px] w-[56px] border border-[#e6ebf2] rounded-[8px]"
+            preview-teleported
+          />
+          <div
+            v-else
+            class="mx-auto h-[56px] w-[56px] flex items-center justify-center rounded-[8px] bg-[#f8fafc] text-gray-400"
+          >
+            <Icon icon="ep:picture" :size="20" />
+          </div>
+        </template>
+      </el-table-column>
+      <el-table-column label="商品标题" min-width="200" prop="productTitle">
+        <template #default="{ row }">
+          <div class="text-[#1f2937] font-medium">
+            {{ row.productTitle || '-' }}
+          </div>
+          <div class="mt-1 flex flex-wrap items-center gap-1">
+            <el-tag v-if="row.categoryName" size="small" type="info" effect="plain">
+              {{ row.categoryName }}
+            </el-tag>
+            <el-tag v-if="row.typeName" size="small" type="primary" effect="plain">
+              {{ row.typeName }}
+            </el-tag>
+          </div>
+        </template>
+      </el-table-column>
       <el-table-column label="关联商品" align="center" prop="linkedProductTitle" min-width="160">
         <template #default="scope">
           <el-link
@@ -380,71 +434,65 @@ onMounted(() => {
             :title="scope.row.linkedProductTitle || `商品 #${scope.row.linkedProductId}`"
             @click="openLinkedProductDetail(scope.row.linkedProductId)"
           >
-            {{ scope.row.linkedProductTitle || `商品 #${scope.row.linkedProductId}` }}
+            <Icon icon="ep:link" class="mr-1" />{{ scope.row.linkedProductTitle || `商品 #${scope.row.linkedProductId}` }}
           </el-link>
-          <span v-else>-</span>
+          <span v-else class="text-gray-400">-</span>
         </template>
       </el-table-column>
-      <el-table-column label="商品标题" align="center" prop="productTitle" />
-      <!-- <el-table-column label="描述" align="center" prop="productDesc" /> -->
-      <el-table-column label="库存" align="center" prop="productStock" />
-      <el-table-column label="每用户限购" align="center" min-width="150">
+      <el-table-column label="价格" align="center" prop="productPrice" width="110">
         <template #default="scope">
-          <div>每日：{{ scope.row.dailyPurchaseLimit > 0 ? `${scope.row.dailyPurchaseLimit} 单` : '不限' }}</div>
-          <div>每月：{{ scope.row.monthlyPurchaseLimit > 0 ? `${scope.row.monthlyPurchaseLimit} 单` : '不限' }}</div>
+          <span class="text-[var(--el-color-primary)] font-semibold">
+            ¥{{ fenToYuan(scope.row.productPrice) }}
+          </span>
         </template>
       </el-table-column>
-      <el-table-column label="价格" align="center" prop="productPrice">
+      <el-table-column label="库存" align="center" prop="productStock" width="90" />
+      <el-table-column label="每用户限购" align="center" min-width="145">
         <template #default="scope">
-          {{ fenToYuan(scope.row.productPrice) }}
-        </template>
-      </el-table-column>
-      <!-- <el-table-column label="等级" align="center" prop="productLevel" min-width="160">
-        <template #default="scope">
-          <div class="flex flex-wrap justify-center gap-1">
-            <el-tag v-for="(name, idx) in parseLevelNames(scope.row.productLevel)" :key="idx" size="small">
-              {{ name }}
-            </el-tag>
+          <div class="text-xs leading-5">
+            <div>每日：{{ scope.row.dailyPurchaseLimit > 0 ? `${scope.row.dailyPurchaseLimit} 单` : '不限' }}</div>
+            <div>每月：{{ scope.row.monthlyPurchaseLimit > 0 ? `${scope.row.monthlyPurchaseLimit} 单` : '不限' }}</div>
           </div>
         </template>
-      </el-table-column> -->
-      <el-table-column label="详情图" align="center" prop="productDetailCover">
+      </el-table-column>
+      <el-table-column label="详情/主页图" align="center" width="145" :show-overflow-tooltip="false">
         <template #default="scope">
-          <!-- 图片类型 -->
-          <el-image
-            :src="scope.row.productDetailCover"
-            :preview-src-list="[scope.row.productDetailCover]"
-            fit="cover"
-            style="width: 60px; height: 60px; border-radius: 6px;"
-            preview-teleported
-          />
+          <div class="flex items-center justify-center gap-2">
+            <el-image
+              v-if="scope.row.productDetailCover"
+              :src="scope.row.productDetailCover"
+              :preview-src-list="[scope.row.productDetailCover]"
+              fit="cover"
+              class="h-[44px] w-[44px] rounded-[6px]"
+              preview-teleported
+            />
+            <el-image
+              v-if="scope.row.productMainCover"
+              :src="scope.row.productMainCover"
+              :preview-src-list="[scope.row.productMainCover]"
+              fit="cover"
+              class="h-[44px] w-[44px] rounded-[6px]"
+              preview-teleported
+            />
+            <span
+              v-if="!scope.row.productDetailCover && !scope.row.productMainCover"
+              class="text-xs text-gray-400"
+            >-</span>
+          </div>
         </template>
       </el-table-column>
-      <el-table-column label="主页图" align="center" prop="productMainCover">
+      <el-table-column label="商品内容" align="center" prop="productContent" width="100">
         <template #default="scope">
-          <!-- 图片类型 -->
-          <el-image
-            :src="scope.row.productMainCover"
-            :preview-src-list="[scope.row.productMainCover]"
-            fit="cover"
-            style="width: 60px; height: 60px; border-radius: 6px;"
-            preview-teleported
-          />
-        </template>
-      </el-table-column>
-      <el-table-column label="商品内容" align="center" prop="productContent">
-        <template #default="scope">
-          <div
+          <el-button
             v-hasPermi="['gamer:product:update']"
-            class="cursor-pointer text-blue-500"
+            link
+            type="primary"
             @click="openForm('update', scope.row.id)"
           >
             查看详情
-          </div>
+          </el-button>
         </template>
       </el-table-column>
-      <el-table-column label="分类" align="center" prop="categoryName" />
-      <el-table-column label="商品类型" align="center" prop="typeName" />
       <el-table-column label="展示控制" align="center" min-width="280">
         <template #default="scope">
           <div class="flex flex-wrap items-center justify-center gap-x-3 gap-y-2">

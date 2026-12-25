@@ -3,10 +3,12 @@ import { Download } from '@element-plus/icons-vue'
 
 import type { WithdrawOrder } from '@/api/gamer/withdraworder'
 import { WithdrawOrderApi } from '@/api/gamer/withdraworder'
+import SummaryCard from '@/components/SummaryCard/index.vue'
 import { fenToYuan } from '@/utils'
 import download from '@/utils/download'
 import { formatDate } from '@/utils/formatTime'
 
+import UserWithdrawAccountList from '../userwithdrawaccount/index.vue'
 import WithdrawOrderForm from './WithdrawOrderForm.vue'
 
 /** 提现订单 列表 */
@@ -84,8 +86,66 @@ const formRef = ref()
 // }
 
 const checkedIds = ref<number[]>([])
+const checkedRows = ref<WithdrawOrder[]>([])
+const accountDrawerVisible = shallowRef(false)
+const batchApproving = shallowRef(false)
+
 function handleRowCheckboxChange(records: WithdrawOrder[]) {
+  checkedRows.value = records
   checkedIds.value = records.map(item => item.id)
+}
+
+const withdrawStats = computed(() => {
+  let pendingFen = 0
+  let pendingCount = 0
+  let approvedFen = 0
+  let failedOrRejectedCount = 0
+
+  for (const row of list.value) {
+    if (row.status === 0) {
+      pendingCount++
+      pendingFen += Number(row.amount || 0)
+    }
+    else if (row.status === 1) {
+      approvedFen += Number(row.actualAmount ?? row.amount ?? 0)
+    }
+    else if (row.status === 2 || row.status === 3 || row.transactionStatus === 20) {
+      failedOrRejectedCount++
+    }
+  }
+
+  return {
+    pendingYuan: Number(fenToYuan(pendingFen)),
+    pendingCount,
+    approvedYuan: Number(fenToYuan(approvedFen)),
+    failedOrRejectedCount,
+  }
+})
+
+const batchApprovableRows = computed(() =>
+  checkedRows.value.filter(row => (row.status === 0 || row.status === 3) && row.withdrawType === 2),
+)
+
+async function handleBatchApprove() {
+  if (!batchApprovableRows.value.length) {
+    message.warning('请勾选待审核的普通到账提现单')
+    return
+  }
+  try {
+    await message.confirm(`确认批量通过已勾选的 ${batchApprovableRows.value.length} 笔提现订单？`)
+    batchApproving.value = true
+    for (const row of batchApprovableRows.value) {
+      await WithdrawOrderApi.WithdrawOrder_approveWithdrawOrder({ id: row.id })
+    }
+    message.success('批量审核通过成功')
+    checkedIds.value = []
+    checkedRows.value = []
+    await getList()
+  }
+  catch {}
+  finally {
+    batchApproving.value = false
+  }
 }
 
 // 拒绝弹窗相关
@@ -174,6 +234,63 @@ onMounted(() => {
 </script>
 
 <template>
+  <!-- 提现页保留顶部 4 格 KPI 汇总条 -->
+  <el-row :gutter="14" class="mb-2">
+    <el-col :xs="24" :sm="12" :lg="6" class="mb-3">
+      <el-card shadow="never" :loading="loading">
+        <SummaryCard
+          title="提现记录总数"
+          icon="ep:tickets"
+          icon-color="bg-blue-50"
+          icon-bg-color="text-blue-600"
+          :value="total"
+          suffix=" 笔"
+        />
+      </el-card>
+    </el-col>
+    <el-col :xs="24" :sm="12" :lg="6" class="mb-3">
+      <el-card shadow="never" :loading="loading">
+        <SummaryCard
+          title="本页待审金额"
+          icon="ep:clock"
+          icon-color="bg-amber-50"
+          icon-bg-color="text-amber-600"
+          prefix="¥ "
+          :decimals="2"
+          :value="withdrawStats.pendingYuan"
+        />
+        <div class="mt-1 text-xs text-[var(--el-text-color-secondary)]">
+          本页待审核 {{ withdrawStats.pendingCount }} 笔
+        </div>
+      </el-card>
+    </el-col>
+    <el-col :xs="24" :sm="12" :lg="6" class="mb-3">
+      <el-card shadow="never" :loading="loading">
+        <SummaryCard
+          title="本页已通过到账"
+          icon="ep:circle-check"
+          icon-color="bg-emerald-50"
+          icon-bg-color="text-emerald-600"
+          prefix="¥ "
+          :decimals="2"
+          :value="withdrawStats.approvedYuan"
+        />
+      </el-card>
+    </el-col>
+    <el-col :xs="24" :sm="12" :lg="6" class="mb-3">
+      <el-card shadow="never" :loading="loading">
+        <SummaryCard
+          title="本页拒绝 / 打款异常"
+          icon="ep:warning"
+          icon-color="bg-rose-50"
+          icon-bg-color="text-rose-600"
+          :value="withdrawStats.failedOrRejectedCount"
+          suffix=" 笔"
+        />
+      </el-card>
+    </el-col>
+  </el-row>
+
   <ContentWrap>
     <!-- 搜索工作栏 -->
     <el-form
@@ -253,6 +370,18 @@ onMounted(() => {
           <el-icon>
             <Download />
           </el-icon> 导出
+        </el-button>
+        <el-button
+          type="primary"
+          plain
+          :disabled="!batchApprovableRows.length"
+          :loading="batchApproving"
+          @click="handleBatchApprove"
+        >
+          <Icon icon="ep:check" class="mr-[4px]" /> 批量通过
+        </el-button>
+        <el-button @click="accountDrawerVisible = true">
+          <Icon icon="ep:credit-card" class="mr-[4px]" /> 收款账户管理
         </el-button>
       </el-form-item>
     </el-form>
@@ -443,4 +572,15 @@ onMounted(() => {
       </el-button>
     </template>
   </Dialog>
+
+  <!-- 收款账户管理抽屉 -->
+  <el-drawer
+    v-model="accountDrawerVisible"
+    title="用户提现收款账户管理"
+    size="80%"
+    destroy-on-close
+    append-to-body
+  >
+    <UserWithdrawAccountList />
+  </el-drawer>
 </template>

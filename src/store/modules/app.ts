@@ -46,8 +46,53 @@ interface AppState {
   tenantId: number // 租户ID
 }
 
+const DEFAULT_LIGHT_THEME: ThemeTypes = {
+  // 主题色
+  elColorPrimary: '#2563eb',
+  // 左侧菜单边框颜色
+  leftMenuBorderColor: '#e6ebf2',
+  // 左侧菜单背景颜色
+  leftMenuBgColor: '#ffffff',
+  // 左侧菜单浅色背景颜色
+  leftMenuBgLightColor: '#ffffff',
+  // 左侧菜单选中背景颜色
+  leftMenuBgActiveColor: '#edf3fd',
+  // 左侧菜单收起选中背景颜色
+  leftMenuCollapseBgActiveColor: '#edf3fd',
+  // 左侧菜单字体颜色
+  leftMenuTextColor: '#4b5563',
+  // 左侧菜单选中字体颜色
+  leftMenuTextActiveColor: '#2563eb',
+  // logo字体颜色
+  logoTitleTextColor: '#111827',
+  // logo边框颜色
+  logoBorderColor: '#e6ebf2',
+  // 头部背景颜色
+  topHeaderBgColor: '#ffffff',
+  // 头部字体颜色
+  topHeaderTextColor: '#1f2937',
+  // 头部悬停颜色
+  topHeaderHoverColor: '#f4f6fa',
+  // 头部边框颜色
+  topToolBorderColor: '#e6ebf2',
+}
+
+function resolveInitialTheme(isDark: boolean): ThemeTypes {
+  const cached = wsCache.get(CACHE_KEY.THEME) as ThemeTypes | undefined
+  if (!cached) {
+    return { ...DEFAULT_LIGHT_THEME }
+  }
+  if (!isDark && (cached.leftMenuBgColor === '#001529' || cached.leftMenuBgColor === '#0f172a')) {
+    const migrated = { ...DEFAULT_LIGHT_THEME }
+    wsCache.set(CACHE_KEY.THEME, migrated)
+    return migrated
+  }
+  return cached
+}
+
 export const useAppStore = defineStore('app', {
   state: (): AppState => {
+    const initialIsDark = wsCache.get(CACHE_KEY.IS_DARK) || false
     return {
       userInfo: 'userInfo', // 登录信息存储字段-建议每个项目换一个字段，避免与其他项目冲突
       sizeMap: ['default', 'large', 'small'],
@@ -59,57 +104,28 @@ export const useAppStore = defineStore('app', {
       tenantName: wsCache.get('tenantName') || '', // 租户名称
       tenantId: wsCache.get('tenantId') || 0, // 租户ID
       breadcrumb: true, // 面包屑
-      breadcrumbIcon: true, // 面包屑图标
+      breadcrumbIcon: false, // 面包屑图标简化
       collapse: false, // 折叠菜单
-      uniqueOpened: true, // 是否只保持一个子菜单的展开
+      uniqueOpened: false, // 允许同时展开多个一级经营域
       hamburger: true, // 折叠图标
-      screenfull: true, // 全屏图标
-      search: true, // 搜索图标
-      size: true, // 尺寸图标
-      locale: true, // 多语言图标
+      screenfull: false, // 极简顶栏隐藏全屏图标
+      search: false, // 极简顶栏隐藏搜索图标（快捷键仍可用）
+      size: false, // 极简顶栏隐藏字号切换
+      locale: false, // 极简顶栏隐藏多语言切换
       message: true, // 消息图标
       tagsView: true, // 标签页
       tagsViewImmerse: false, // 标签页沉浸
-      tagsViewIcon: true, // 是否显示标签图标
+      tagsViewIcon: false, // 标签页清爽无冗余图标
       logo: true, // logo
       fixedHeader: true, // 固定toolheader
-      footer: true, // 显示页脚
+      footer: false, // 后台默认隐藏底部版权栏增加工作区高度
       greyMode: false, // 是否开始灰色模式，用于特殊悼念日
       fixedMenu: wsCache.get('fixedMenu') || false, // 是否固定菜单
 
       layout: wsCache.get(CACHE_KEY.LAYOUT) || 'classic', // layout布局
-      isDark: wsCache.get(CACHE_KEY.IS_DARK) || false, // 是否是暗黑模式
+      isDark: initialIsDark, // 是否是暗黑模式
       currentSize: wsCache.get('default') || 'default', // 组件尺寸
-      theme: wsCache.get(CACHE_KEY.THEME) || {
-        // 主题色
-        elColorPrimary: '#3b82f6',
-        // 左侧菜单边框颜色
-        leftMenuBorderColor: 'inherit',
-        // 左侧菜单背景颜色
-        leftMenuBgColor: '#001529',
-        // 左侧菜单浅色背景颜色
-        leftMenuBgLightColor: '#0f2438',
-        // 左侧菜单选中背景颜色
-        leftMenuBgActiveColor: 'var(--el-color-primary)',
-        // 左侧菜单收起选中背景颜色
-        leftMenuCollapseBgActiveColor: 'var(--el-color-primary)',
-        // 左侧菜单字体颜色
-        leftMenuTextColor: '#bfcbd9',
-        // 左侧菜单选中字体颜色
-        leftMenuTextActiveColor: '#fff',
-        // logo字体颜色
-        logoTitleTextColor: '#fff',
-        // logo边框颜色
-        logoBorderColor: 'inherit',
-        // 头部背景颜色
-        topHeaderBgColor: '#fff',
-        // 头部字体颜色
-        topHeaderTextColor: 'inherit',
-        // 头部悬停颜色
-        topHeaderHoverColor: '#f6f6f6',
-        // 头部边框颜色
-        topToolBorderColor: '#eee',
-      },
+      theme: resolveInitialTheme(initialIsDark),
     }
   },
   getters: {
@@ -334,21 +350,11 @@ export const useAppStore = defineStore('app', {
         setCssVar('--left-menu-hover-bg-color', 'var(--el-bg-color-overlay)')
       }
       else {
-        this.setTheme({
-          leftMenuBorderColor: '#eee',
-          leftMenuBgColor: '#fff',
-          leftMenuBgLightColor: '#fff',
-          leftMenuBgActiveColor: 'var(--el-color-primary)',
-          leftMenuCollapseBgActiveColor: 'var(--el-color-primary)',
-          leftMenuTextColor: '#333',
-          leftMenuTextActiveColor: '#fff',
-          logoTitleTextColor: 'inherit',
-          logoBorderColor: '#eee',
-        })
-        setCssVar('--top-header-bg-color', '#fff')
-        setCssVar('--top-header-text-color', 'inherit')
-        setCssVar('--top-header-hover-color', '#f6f6f6')
-        setCssVar('--left-menu-hover-bg-color', 'rgba(59, 130, 246, 0.2)')
+        this.setTheme({ ...DEFAULT_LIGHT_THEME })
+        setCssVar('--top-header-bg-color', '#ffffff')
+        setCssVar('--top-header-text-color', '#1f2937')
+        setCssVar('--top-header-hover-color', '#f4f6fa')
+        setCssVar('--left-menu-hover-bg-color', '#f4f6fa')
       }
       this.setCssVarTheme()
     },

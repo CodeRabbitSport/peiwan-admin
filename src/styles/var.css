@@ -1,43 +1,43 @@
 :root {
   --login-bg-color: #293146;
 
-  --left-menu-max-width: 256px;
+  --left-menu-max-width: 224px;
 
-  --left-menu-min-width: 80px;
+  --left-menu-min-width: 64px;
 
-  --left-menu-bg-color: #001529;
+  --left-menu-bg-color: #ffffff;
 
-  --left-menu-bg-light-color: #0f2438;
+  --left-menu-bg-light-color: #ffffff;
 
-  --left-menu-bg-active-color: var(--el-color-primary);
+  --left-menu-bg-active-color: #edf3fd;
   /* hover background for menu items (light mode default) */
-  --left-menu-hover-bg-color: rgba(59, 130, 246, 0.2);
+  --left-menu-hover-bg-color: #f4f6fa;
 
-  --left-menu-text-color: #bfcbd9;
+  --left-menu-text-color: #4b5563;
 
-  --left-menu-text-active-color: #fff;
+  --left-menu-text-active-color: #2563eb;
 
-  --left-menu-collapse-bg-active-color: var(--el-color-primary);
+  --left-menu-collapse-bg-active-color: #edf3fd;
   /* left menu end */
 
   /* logo start */
-  --logo-height: 64px;
+  --logo-height: 56px;
 
-  --logo-title-text-color: #fff;
+  --logo-title-text-color: #111827;
   /* logo end */
 
   /* header start */
-  --top-header-bg-color: #fff;
+  --top-header-bg-color: #ffffff;
 
-  --top-header-text-color: inherit;
+  --top-header-text-color: #1f2937;
 
-  --top-header-hover-color: #f6f6f6;
+  --top-header-hover-color: #f4f6fa;
 
   --top-tool-height: var(--logo-height);
 
-  --top-tool-p-x: 0;
+  --top-tool-p-x: 16px;
 
-  --tags-view-height: 35px;
+  --tags-view-height: 36px;
   /* header start */
 
   /* tab menu start */
@@ -48,9 +48,9 @@
   --tab-menu-collapse-height: 36px;
   /* tab menu end */
 
-  --app-content-padding: 20px;
+  --app-content-padding: 16px;
 
-  --app-content-bg-color: #f5f7f9;
+  --app-content-bg-color: #f5f6f8;
 
   --app-footer-height: 50px;
 

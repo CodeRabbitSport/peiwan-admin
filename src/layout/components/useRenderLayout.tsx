@@ -99,7 +99,7 @@ export const useRenderLayout = () => {
             >
               <ToolHeader
                 class={[
-                  'bg-[var(--left-menu-bg-color)]',
+                  'bg-[var(--top-header-bg-color)]',
                   {
                     'layout-border__bottom': !tagsView.value
                   }

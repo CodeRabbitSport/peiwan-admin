@@ -8,6 +8,8 @@ import { fenToYuan } from '@/utils'
 import { dateFormatter } from '@/utils/formatTime'
 import { checkPermi } from '@/utils/permission'
 
+import CompanionApplyList from '../companionapply/index.vue'
+import AcceptorRanking from '../levelapply/Ranking.vue'
 import UserFineDialog from '../userfine/UserFineDialog.vue'
 import UserBalanceUpdateForm from '../userinfo/UserBalanceUpdateForm.vue'
 import UserInfoViewDialog from '../userinfo/UserInfoViewDialog.vue'
@@ -203,6 +205,31 @@ function handleEditProfile(row: LevelApply) {
 // 罚款
 const userFineDialogRef = ref()
 
+// 顶角抽屉与陪玩排行榜弹窗
+const applyDrawerVisible = shallowRef(false)
+const rankingDialogVisible = shallowRef(false)
+const pendingApplyCount = shallowRef(0)
+
+async function loadPendingApplyCount() {
+  try {
+    const res = await LevelApplyApi.getLevelApplyPage({
+      pageNo: 1,
+      pageSize: 1,
+      levelType: 1,
+      auditStatus: 0,
+    })
+    pendingApplyCount.value = Number(res?.total || 0)
+  }
+  catch {
+    pendingApplyCount.value = 0
+  }
+}
+
+function handleApplyDrawerClosed() {
+  loadPendingApplyCount()
+  getList()
+}
+
 // 操作列「更多」下拉
 function handleMoreCommand(command: string, row: LevelApply) {
   if (command === 'editProfile')
@@ -218,53 +245,67 @@ function handleMoreCommand(command: string, row: LevelApply) {
 /** 初始化 */
 onMounted(() => {
   getList()
+  loadPendingApplyCount()
 })
 </script>
 
 <template>
   <ContentWrap>
-    <!-- 搜索工作栏 -->
-    <el-form
-      ref="queryFormRef"
-      class="-mb-[15px]"
-      :model="queryParams"
-      :inline="true"
-      label-width="68px"
-    >
-      <el-form-item label="用户ID" prop="userId">
-        <UserSelectInput
-          v-model="queryParams.userId"
-          :category-type="1"
-          placeholder="请选择用户"
-          @change="handleQuery"
-        />
-      </el-form-item>
-      <el-form-item label="所属分类" prop="productCategoryId">
-        <CategorySelect
-          v-model="queryParams.productCategoryId"
-          class="!w-[240px]"
-        />
-      </el-form-item>
-      <el-form-item label="创建时间" prop="createTime">
-        <el-date-picker
-          v-model="queryParams.createTime"
-          value-format="YYYY-MM-DD HH:mm:ss"
-          type="daterange"
-          start-placeholder="开始日期"
-          end-placeholder="结束日期"
-          :default-time="[new Date('1 00:00:00'), new Date('1 23:59:59')]"
-          class="!w-[220px]"
-        />
-      </el-form-item>
-      <el-form-item>
-        <el-button @click="handleQuery">
-          <Icon icon="ep:search" class="mr-[5px]" /> 搜索
+    <!-- 搜索工作栏 + 顶角高频业务入口（陪玩审核抽屉 / 陪玩排行榜） -->
+    <div class="flex flex-wrap items-start justify-between gap-3">
+      <el-form
+        ref="queryFormRef"
+        class="-mb-[15px]"
+        :model="queryParams"
+        :inline="true"
+        label-width="68px"
+      >
+        <el-form-item label="用户ID" prop="userId">
+          <UserSelectInput
+            v-model="queryParams.userId"
+            :category-type="1"
+            placeholder="请选择用户"
+            @change="handleQuery"
+          />
+        </el-form-item>
+        <el-form-item label="所属分类" prop="productCategoryId">
+          <CategorySelect
+            v-model="queryParams.productCategoryId"
+            class="!w-[240px]"
+          />
+        </el-form-item>
+        <el-form-item label="创建时间" prop="createTime">
+          <el-date-picker
+            v-model="queryParams.createTime"
+            value-format="YYYY-MM-DD HH:mm:ss"
+            type="daterange"
+            start-placeholder="开始日期"
+            end-placeholder="结束日期"
+            :default-time="[new Date('1 00:00:00'), new Date('1 23:59:59')]"
+            class="!w-[220px]"
+          />
+        </el-form-item>
+        <el-form-item>
+          <el-button type="primary" @click="handleQuery">
+            <Icon icon="ep:search" class="mr-[5px]" /> 搜索
+          </el-button>
+          <el-button @click="resetQuery">
+            <Icon icon="ep:refresh" class="mr-[5px]" /> 重置
+          </el-button>
+        </el-form-item>
+      </el-form>
+
+      <div class="flex flex-wrap items-center gap-2.5">
+        <el-badge :value="pendingApplyCount" :hidden="!pendingApplyCount" :max="99">
+          <el-button type="primary" plain @click="applyDrawerVisible = true">
+            <Icon icon="ep:stamp" class="mr-1" />陪玩入驻审核
+          </el-button>
+        </el-badge>
+        <el-button @click="rankingDialogVisible = true">
+          <Icon icon="ep:trophy" class="mr-1" />陪玩排行榜
         </el-button>
-        <el-button @click="resetQuery">
-          <Icon icon="ep:refresh" class="mr-[5px]" /> 重置
-        </el-button>
-      </el-form-item>
-    </el-form>
+      </div>
+    </div>
   </ContentWrap>
 
   <!-- 列表 -->
@@ -531,6 +572,30 @@ onMounted(() => {
 
   <!-- 余额加减 -->
   <UserBalanceUpdateForm ref="balanceUpdateFormRef" @success="getList" />
+
+  <!-- 陪玩入驻审核抽屉 -->
+  <el-drawer
+    v-model="applyDrawerVisible"
+    title="陪玩入驻与等级申请审核"
+    size="84%"
+    destroy-on-close
+    append-to-body
+    @closed="handleApplyDrawerClosed"
+  >
+    <CompanionApplyList />
+  </el-drawer>
+
+  <!-- 陪玩排行榜弹窗 -->
+  <el-dialog
+    v-model="rankingDialogVisible"
+    title="陪玩接单与续单排行榜"
+    width="88%"
+    top="4vh"
+    destroy-on-close
+    append-to-body
+  >
+    <AcceptorRanking :default-level-type="1" />
+  </el-dialog>
 </template>
 
 <style scoped lang="scss">

@@ -33,16 +33,11 @@ export default defineComponent({
 
     const permissionStore = usePermissionStore()
 
-    const menuMode = computed((): 'vertical' | 'horizontal' => {
-      // 竖
-      const vertical: LayoutType[] = ['classic', 'topLeft', 'cutMenu']
+    const isHqPerspective = computed(() => permissionStore.getPerspective === 'hq')
 
-      if (vertical.includes(unref(layout))) {
-        return 'vertical'
-      }
-      else {
-        return 'horizontal'
-      }
+    const menuMode = computed((): 'vertical' | 'horizontal' => {
+      const vertical: LayoutType[] = ['classic', 'topLeft', 'cutMenu']
+      return vertical.includes(unref(layout)) ? 'vertical' : 'horizontal'
     })
 
     const routers = computed(() =>
@@ -53,6 +48,13 @@ export default defineComponent({
 
     const uniqueOpened = computed(() => appStore.getUniqueOpened)
 
+    const defaultOpeneds = computed(() => {
+      if (unref(collapse) || unref(menuMode) !== 'vertical') return []
+      return unref(routers)
+        .filter(route => !route.meta?.hidden && route.children?.length)
+        .map(route => (route.path.startsWith('/') ? route.path : `/${route.path}`))
+    })
+
     const menuVNode = computed(() => {
       const { renderMenuItem } = useRenderMenuItem()
       return renderMenuItem(unref(routers))
@@ -60,7 +62,6 @@ export default defineComponent({
 
     const activeMenu = computed(() => {
       const { meta, path } = unref(currentRoute)
-      // if set path, the sidebar will highlight the path you set
       if (meta.activeMenu) {
         return meta.activeMenu as string
       }
@@ -71,7 +72,6 @@ export default defineComponent({
       if (props.menuSelect) {
         props.menuSelect(index)
       }
-      // 自定义事件
       if (isUrl(index)) {
         window.open(index)
       }
@@ -80,19 +80,11 @@ export default defineComponent({
       }
     }
 
-    const renderMenuWrap = () => {
-      if (unref(layout) === 'top') {
-        return renderMenu()
-      }
-      else {
-        return <ElScrollbar>{renderMenu()}</ElScrollbar>
-      }
-    }
-
     const renderMenu = () => {
       return (
         <ElMenu
           defaultActive={unref(activeMenu)}
+          defaultOpeneds={unref(defaultOpeneds)}
           mode={unref(menuMode)}
           collapse={
             unref(layout) === 'top' || unref(layout) === 'cutMenu' ? false : unref(collapse)
@@ -106,8 +98,10 @@ export default defineComponent({
             unref(menuMode) === 'vertical'
               ? `${prefixCls}-popper--vertical`
               : `${prefixCls}-popper--horizontal`,
-            // 标记折叠态，便于 popper 内样式判断
-            (unref(menuMode) === 'vertical' && (unref(layout) !== 'top' && unref(layout) !== 'cutMenu') && unref(collapse))
+            unref(menuMode) === 'vertical'
+            && unref(layout) !== 'top'
+            && unref(layout) !== 'cutMenu'
+            && unref(collapse)
               ? 'is-collapse'
               : 'not-collapse',
           ].join(' ')}
@@ -120,11 +114,21 @@ export default defineComponent({
       )
     }
 
+    const renderMenuWrap = () => {
+      if (unref(layout) === 'top') {
+        return renderMenu()
+      }
+      else {
+        return <ElScrollbar>{renderMenu()}</ElScrollbar>
+      }
+    }
+
     return () => (
       <div
         id={prefixCls}
         class={[
           `${prefixCls} ${prefixCls}__${unref(menuMode)}`,
+          isHqPerspective.value ? `${prefixCls}--hq` : '',
           'h-[100%] overflow-hidden flex-col bg-[var(--left-menu-bg-color)]',
           {
             'w-[var(--left-menu-min-width)]': unref(collapse) && unref(layout) !== 'cutMenu',
@@ -143,51 +147,117 @@ export default defineComponent({
 $prefix-cls: #{$namespace}-menu;
 
 .#{$prefix-cls} {
+  --menu-accent-color: var(--el-color-primary);
+  --menu-active-bg: var(--left-menu-bg-active-color);
+
   position: relative;
   transition: width var(--transition-time-02);
+
+  &--hq {
+    --menu-accent-color: #4f46e5;
+    --menu-active-bg: #eef2ff;
+  }
 
   :deep(.#{$elNamespace}-menu) {
     width: 100% !important;
     border-right: none;
 
-    // 设置选中时子标题的颜色（仅非折叠态）
+    // 垂直展开态：清晰区分一级大类（带图标+粗体深色标题+分组分割线）与二级小类（缩进+左侧竖向导引线）
     &:not(.#{$elNamespace}-menu--collapse) {
-      .is-active {
-        & > .#{$elNamespace}-sub-menu__title {
-          // background-color: #3b82f633 !important;
-          color: var(--left-menu-bg-active-color) !important;
+      padding: 8px 10px 20px;
+
+      & > .#{$elNamespace}-sub-menu + .#{$elNamespace}-sub-menu {
+        padding-top: 6px;
+        margin-top: 6px;
+        border-top: 1px solid var(--el-border-color-lighter);
+      }
+
+      // 一级大类标题
+      & > .#{$elNamespace}-sub-menu > .#{$elNamespace}-sub-menu__title {
+        height: 40px;
+        padding: 0 10px !important;
+        font-size: 13.5px;
+        font-weight: 600;
+        line-height: 40px;
+        color: var(--el-text-color-primary) !important;
+        border-radius: 8px;
+
+        .v-icon {
+          margin-right: 8px;
+          color: #64748b;
+        }
+
+        &:hover {
+          background-color: var(--left-menu-hover-bg-color) !important;
         }
       }
-    }
 
-    // 设置子菜单悬停的高亮和背景色
-    .#{$elNamespace}-sub-menu__title,
-    .#{$elNamespace}-menu-item {
-      &:hover {
-        background-color: var(--left-menu-hover-bg-color) !important;
-        color: var(--left-menu-text-color) !important;
+      & > .#{$elNamespace}-sub-menu.is-active > .#{$elNamespace}-sub-menu__title {
+        color: var(--el-text-color-primary) !important;
+
+        .v-icon {
+          color: var(--menu-accent-color);
+        }
       }
-    }
 
-    // 设置选中时的高亮背景和高亮颜色
-    .#{$elNamespace}-menu-item.is-active {
-      color: var(--left-menu-text-active-color) !important;
-      background-color: var(--left-menu-bg-active-color) !important;
+      // 二级小类容器：左侧树形竖向导引线
+      .#{$elNamespace}-sub-menu .#{$elNamespace}-menu {
+        padding: 0 0 0 10px;
+        margin: 2px 0 4px 19px;
+        background-color: transparent !important;
+        border-left: 1.5px solid #e5e7eb;
 
-      &:hover {
-        background-color: var(--left-menu-bg-active-color) !important;
+        .#{$elNamespace}-menu-item {
+          position: relative;
+          height: 35px;
+          min-width: 0;
+          padding: 0 12px !important;
+          margin: 2px 0;
+          font-size: 13px;
+          font-weight: 400;
+          line-height: 35px;
+          color: var(--left-menu-text-color) !important;
+          background-color: transparent;
+          border-radius: 7px;
+
+          &:hover {
+            color: var(--el-text-color-primary) !important;
+            background-color: var(--left-menu-hover-bg-color) !important;
+          }
+
+          &.is-active {
+            font-weight: 600;
+            color: var(--menu-accent-color) !important;
+            background-color: var(--menu-active-bg) !important;
+
+            &::before {
+              position: absolute;
+              top: 7px;
+              bottom: 7px;
+              left: -11.5px;
+              width: 2.5px;
+              content: '';
+              background-color: var(--menu-accent-color);
+              border-radius: 2px;
+            }
+          }
+        }
       }
-    }
 
-    .#{$elNamespace}-menu-item.is-active {
-      position: relative;
-    }
+      // 顶级直出单页菜单项兼容
+      & > .#{$elNamespace}-menu-item {
+        height: 38px;
+        padding: 0 10px !important;
+        margin: 2px 0;
+        font-size: 13.5px;
+        line-height: 38px;
+        border-radius: 8px;
 
-    // 设置子菜单的背景颜色
-    .#{$elNamespace}-menu {
-      .#{$elNamespace}-sub-menu__title,
-      .#{$elNamespace}-menu-item:not(.is-active) {
-        background-color: var(--left-menu-bg-light-color);
+        &.is-active {
+          font-weight: 600;
+          color: var(--menu-accent-color) !important;
+          background-color: var(--menu-active-bg) !important;
+        }
       }
     }
   }
@@ -199,25 +269,14 @@ $prefix-cls: #{$namespace}-menu;
     & > .is-active,
     & > .is-active > .#{$elNamespace}-sub-menu__title {
       position: relative;
-      background-color: var(--left-menu-collapse-bg-active-color) !important;
+      color: var(--menu-accent-color) !important;
+      background-color: var(--menu-active-bg) !important;
     }
   }
 
-  // 折叠动画的时候，就需要把文字给隐藏掉
   :deep(.horizontal-collapse-transition) {
-    // transition: 0s width ease-in-out, 0s padding-left ease-in-out, 0s padding-right ease-in-out !important;
     .#{$prefix-cls}__title {
       display: none;
-    }
-  }
-
-  // 垂直菜单
-  &__vertical {
-    :deep(.#{$elNamespace}-menu--vertical) {
-      &:not(.#{$elNamespace}-menu--collapse) .#{$elNamespace}-sub-menu__title,
-      .#{$elNamespace}-menu-item {
-        padding-right: 0;
-      }
     }
   }
 
@@ -228,7 +287,7 @@ $prefix-cls: #{$namespace}-menu;
     :deep(.#{$elNamespace}-menu--horizontal) {
       height: calc(var(--top-tool-height));
       border-bottom: none;
-      // 重新设置底部高亮颜色
+
       & > .#{$elNamespace}-sub-menu.is-active {
         .#{$elNamespace}-sub-menu__title {
           border-bottom-color: var(--el-color-primary) !important;
@@ -259,32 +318,19 @@ $prefix-cls: #{$namespace}-menu-popper;
 
 .#{$prefix-cls}--vertical,
 .#{$prefix-cls}--horizontal {
-  // 设置选中时子标题的颜色
-  &:not(.is-collapse) {
-    .is-active {
-      & > .el-sub-menu__title {
-        color: var(--left-menu-text-active-color) !important;
-      }
-    }
-  }
-
-  // 设置子菜单悬停的高亮和背景色
   .el-sub-menu__title,
   .el-menu-item {
     &:not(.is-disabled):hover {
+      color: var(--el-text-color-primary) !important;
       background-color: var(--left-menu-hover-bg-color) !important;
-      color: var(--left-menu-text-color) !important;
     }
   }
 
-  // 设置选中时的高亮背景
   .el-menu-item.is-active {
     position: relative;
+    font-weight: 600;
+    color: var(--left-menu-text-active-color) !important;
     background-color: var(--left-menu-bg-active-color) !important;
-
-    &:hover {
-      background-color: var(--left-menu-bg-active-color) !important;
-    }
   }
 }
 </style>

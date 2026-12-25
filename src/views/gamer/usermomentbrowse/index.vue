@@ -135,8 +135,8 @@ import UserMomentBrowseForm from './UserMomentBrowseForm.vue'
 /** 用户动态浏览记录 列表 */
 defineOptions({ name: 'UserMomentBrowse' })
 
-// 接收来自父层弹窗传入的用户ID（可选）
-const props = defineProps<{ userId?: number }>()
+// 接收来自父层弹窗传入的用户ID或动态ID（可选）
+const props = defineProps<{ userId?: number, momentId?: number }>()
 
 const message = useMessage() // 消息弹窗
 const { t } = useI18n() // 国际化
@@ -178,14 +178,20 @@ const resetQuery = () => {
   handleQuery()
 }
 
-// 当从父组件传入 userId 时，自动按该用户筛选
+// 当从父组件传入 userId 或 momentId 时，自动按该条件筛选
 watch(
-  () => props.userId,
-  (val) => {
-    if (val !== undefined && val !== null) {
-      queryParams.userId = val as any
-      handleQuery()
+  () => [props.userId, props.momentId],
+  ([uid, mid]) => {
+    let changed = false
+    if (uid !== undefined && uid !== null) {
+      queryParams.userId = uid as any
+      changed = true
     }
+    if (mid !== undefined && mid !== null) {
+      queryParams.momentId = mid as any
+      changed = true
+    }
+    if (changed) handleQuery()
   },
   { immediate: true }
 )

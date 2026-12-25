@@ -5,6 +5,17 @@ import { fenToYuan } from '@/utils'
 
 defineOptions({ name: 'AcceptorRanking' })
 
+const props = withDefaults(
+  defineProps<{
+    defaultLevelType?: 1 | 2
+    hideRoleSwitch?: boolean
+  }>(),
+  {
+    defaultLevelType: 2,
+    hideRoleSwitch: false,
+  },
+)
+
 const metrics: { value: AcceptorRankingMetric, label: string }[] = [
   { value: 'balance', label: '可用余额' },
   { value: 'depositBalance', label: '保证金' },
@@ -34,7 +45,7 @@ const dateRange = shallowRef<[string, string] | null>(null)
 const query = reactive<AcceptorRankingQuery>({
   pageNo: 1,
   pageSize: 10,
-  levelType: 2,
+  levelType: props.defaultLevelType,
   userId: undefined,
   nickname: '',
   sortField: 'balance',
@@ -111,8 +122,8 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <ContentWrap title="打手 / 陪玩排行榜">
-    <el-radio-group v-model="query.levelType" class="mb-4" @change="search">
+  <ContentWrap :title="props.hideRoleSwitch ? undefined : '打手 / 陪玩排行榜'">
+    <el-radio-group v-if="!props.hideRoleSwitch" v-model="query.levelType" class="mb-4" @change="search">
       <el-radio-button :value="2">
         打手
       </el-radio-button>

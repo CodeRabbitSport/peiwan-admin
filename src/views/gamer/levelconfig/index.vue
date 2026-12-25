@@ -14,6 +14,7 @@ defineOptions({ name: 'LevelConfig' })
 
 const message = useMessage() // 消息弹窗
 const { t } = useI18n() // 国际化
+const route = useRoute()
 
 const loading = ref(true) // 列表的加载中
 const list = ref<LevelConfig[]>([]) // 列表的数据
@@ -130,6 +131,10 @@ function handleRowCheckboxChange(records: LevelConfig[]) {
 
 /** 初始化 */
 onMounted(() => {
+  const incomingCategoryId = Number(route.query.categoryId)
+  if (Number.isFinite(incomingCategoryId) && incomingCategoryId > 0) {
+    queryParams.categoryId = incomingCategoryId
+  }
   getList()
   loadCategoryOptions()
 })

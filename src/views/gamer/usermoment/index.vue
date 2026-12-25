@@ -4,7 +4,10 @@ import { UserMomentApi } from '@/api/gamer/usermoment'
 import { dateFormatter } from '@/utils/formatTime'
 import { isEmpty } from '@/utils/is'
 
+import UserMomentBrowse from '../usermomentbrowse/index.vue'
+import UserMomentComment from '../usermomentcomment/index.vue'
 import UserMomentContent from '../usermomentcontent/index.vue'
+import UserMomentLike from '../usermomentlike/index.vue'
 import UserMomentRedPacket from '../usermomentredpacket/index.vue'
 import UserMomentVoice from '../usermomentvoice/index.vue'
 import UserMomentVote from '../usermomentvote/index.vue'
@@ -91,19 +94,16 @@ async function handleToggleMomentStatus(row: UserMoment, val: number) {
   catch { }
 }
 
-// 动态子内容弹窗逻辑
-type SubViewKey = 'content' | 'voice' | 'vote' | 'redpacket'
-const subViewDialogVisible = ref(false)
-const selectedMomentId = ref<number | undefined>(undefined)
-const activeView = ref<SubViewKey | ''>('')
-const subViewTitle = ref('')
-const subViewMap = {
-  content: UserMomentContent,
-  voice: UserMomentVoice,
-  vote: UserMomentVote,
-  redpacket: UserMomentRedPacket,
-} as const
-const activeComponent = computed(() => (activeView.value ? subViewMap[activeView.value] : null))
+// 动态详情与互动明细右侧抽屉（收编 10 张动态子表）
+const momentDrawerVisible = shallowRef(false)
+const currentMoment = shallowRef<UserMoment | null>(null)
+const momentDrawerTab = shallowRef<'comment' | 'content' | 'voice' | 'vote' | 'redpacket' | 'like' | 'browse'>('comment')
+
+function openMomentDrawer(row: UserMoment) {
+  currentMoment.value = row
+  momentDrawerTab.value = 'comment'
+  momentDrawerVisible.value = true
+}
 // const typeTitleMap: Record<SubViewKey, string> = {
 //   content: '动态内容',
 //   voice: '用户语音',
@@ -333,16 +333,34 @@ onMounted(() => {
     </el-form>
   </ContentWrap>
 
-  <!-- 动态子内容弹窗：根据动态类型展示对应子页面，并按 momentId 自动筛选 -->
-  <el-dialog
-    v-model="subViewDialogVisible"
-    :title="subViewTitle"
-    width="80%"
+  <!-- 动态详情与互动明细右侧抽屉 -->
+  <el-drawer
+    v-model="momentDrawerVisible"
+    :title="`动态详情与互动明细（#${currentMoment?.id ?? ''} · ${currentMoment?.nickname || `UID ${currentMoment?.userId ?? ''}`}）`"
+    size="80%"
     destroy-on-close
     append-to-body
   >
-    <component :is="activeComponent" v-if="activeComponent" :moment-id="selectedMomentId" />
-  </el-dialog>
+    <template v-if="currentMoment">
+      <el-tabs v-model="momentDrawerTab">
+        <el-tab-pane label="评论明细" name="comment" />
+        <el-tab-pane label="内容明细" name="content" />
+        <el-tab-pane label="点赞记录" name="like" />
+        <el-tab-pane label="浏览记录" name="browse" />
+        <el-tab-pane label="语音明细" name="voice" />
+        <el-tab-pane label="投票明细" name="vote" />
+        <el-tab-pane label="红包明细" name="redpacket" />
+      </el-tabs>
+
+      <UserMomentComment v-if="momentDrawerTab === 'comment'" :moment-id="currentMoment.id" />
+      <UserMomentContent v-else-if="momentDrawerTab === 'content'" :moment-id="currentMoment.id" />
+      <UserMomentLike v-else-if="momentDrawerTab === 'like'" :moment-id="currentMoment.id" />
+      <UserMomentBrowse v-else-if="momentDrawerTab === 'browse'" :moment-id="currentMoment.id" />
+      <UserMomentVoice v-else-if="momentDrawerTab === 'voice'" :moment-id="currentMoment.id" />
+      <UserMomentVote v-else-if="momentDrawerTab === 'vote'" :moment-id="currentMoment.id" />
+      <UserMomentRedPacket v-else-if="momentDrawerTab === 'redpacket'" :moment-id="currentMoment.id" />
+    </template>
+  </el-drawer>
 
   <!-- 媒体预览弹窗（图片/视频/音频） -->
   <el-dialog
@@ -556,6 +574,14 @@ onMounted(() => {
             >
               编辑
             </el-button> -->
+            <el-button
+              link
+              size="small"
+              type="primary"
+              @click="openMomentDrawer(scope.row)"
+            >
+              互动明细
+            </el-button>
             <el-button
               v-hasPermi="['gamer:user-moment:delete']" link size="small" type="danger"
               @click="handleDelete(scope.row.id)"

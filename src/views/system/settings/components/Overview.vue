@@ -172,6 +172,9 @@ async function toggle(key: string, value: boolean) {
   color: var(--el-text-color-regular);
   border-bottom: 1px dashed var(--el-border-color-lighter);
 }
+.ov__row:last-child {
+  border-bottom: 0;
+}
 .ov__row span {
   flex: 1;
   overflow: hidden;
