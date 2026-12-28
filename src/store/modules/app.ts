@@ -77,22 +77,17 @@ const DEFAULT_LIGHT_THEME: ThemeTypes = {
   topToolBorderColor: '#e6ebf2',
 }
 
-function resolveInitialTheme(isDark: boolean): ThemeTypes {
+function resolveInitialTheme(): ThemeTypes {
   const cached = wsCache.get(CACHE_KEY.THEME) as ThemeTypes | undefined
-  if (!cached) {
-    return { ...DEFAULT_LIGHT_THEME }
+  return {
+    ...DEFAULT_LIGHT_THEME,
+    // 保留用户选择的品牌主色，布局颜色固定使用浅色主题。
+    elColorPrimary: cached?.elColorPrimary || DEFAULT_LIGHT_THEME.elColorPrimary,
   }
-  if (!isDark && (cached.leftMenuBgColor === '#001529' || cached.leftMenuBgColor === '#0f172a')) {
-    const migrated = { ...DEFAULT_LIGHT_THEME }
-    wsCache.set(CACHE_KEY.THEME, migrated)
-    return migrated
-  }
-  return cached
 }
 
 export const useAppStore = defineStore('app', {
   state: (): AppState => {
-    const initialIsDark = wsCache.get(CACHE_KEY.IS_DARK) || false
     return {
       userInfo: 'userInfo', // 登录信息存储字段-建议每个项目换一个字段，避免与其他项目冲突
       sizeMap: ['default', 'large', 'small'],
@@ -123,9 +118,9 @@ export const useAppStore = defineStore('app', {
       fixedMenu: wsCache.get('fixedMenu') || false, // 是否固定菜单
 
       layout: wsCache.get(CACHE_KEY.LAYOUT) || 'classic', // layout布局
-      isDark: initialIsDark, // 是否是暗黑模式
+      isDark: false, // 管理端固定使用浅色模式
       currentSize: wsCache.get('default') || 'default', // 组件尺寸
-      theme: resolveInitialTheme(initialIsDark),
+      theme: resolveInitialTheme(),
     }
   },
   getters: {
@@ -315,47 +310,18 @@ export const useAppStore = defineStore('app', {
     setTitle(title: string) {
       this.title = title
     },
-    setIsDark(isDark: boolean) {
-      this.isDark = isDark
-      if (this.isDark) {
-        document.documentElement.classList.add('dark')
-        document.documentElement.classList.remove('light')
-      }
-      else {
-        document.documentElement.classList.add('light')
-        document.documentElement.classList.remove('dark')
-      }
+    setIsDark(_isDark: boolean) {
+      // 管理端不再跟随系统或缓存切换暗色模式，统一使用浅色主题。
+      this.isDark = false
+      document.documentElement.classList.add('light')
+      document.documentElement.classList.remove('dark')
       wsCache.set(CACHE_KEY.IS_DARK, this.isDark)
-      this.setPrimaryLight()
-
-      // Apply layout palette per mode: menu + header vars
-      if (this.isDark) {
-        // left menu palette (slate)
-        this.setTheme({
-          leftMenuBorderColor: 'inherit',
-          leftMenuBgColor: '#0f172a', // slate-900
-          leftMenuBgLightColor: '#111827', // slate-800
-          leftMenuBgActiveColor: 'var(--el-color-primary)',
-          leftMenuCollapseBgActiveColor: 'var(--el-color-primary)',
-          leftMenuTextColor: '#94a3b8', // slate-400
-          leftMenuTextActiveColor: '#fff',
-          logoTitleTextColor: '#e5e7eb', // slate-200
-          logoBorderColor: 'inherit',
-        })
-        // header vars follow Element Plus dark tokens
-        setCssVar('--top-header-bg-color', 'var(--el-bg-color)')
-        setCssVar('--top-header-text-color', 'var(--el-text-color-primary)')
-        setCssVar('--top-header-hover-color', 'var(--el-bg-color-overlay)')
-        // sidebar hover
-        setCssVar('--left-menu-hover-bg-color', 'var(--el-bg-color-overlay)')
-      }
-      else {
-        this.setTheme({ ...DEFAULT_LIGHT_THEME })
-        setCssVar('--top-header-bg-color', '#ffffff')
-        setCssVar('--top-header-text-color', '#1f2937')
-        setCssVar('--top-header-hover-color', '#f4f6fa')
-        setCssVar('--left-menu-hover-bg-color', '#f4f6fa')
-      }
+      const primaryColor = this.theme.elColorPrimary || DEFAULT_LIGHT_THEME.elColorPrimary
+      this.setTheme({ ...DEFAULT_LIGHT_THEME, elColorPrimary: primaryColor })
+      setCssVar('--top-header-bg-color', '#ffffff')
+      setCssVar('--top-header-text-color', '#1f2937')
+      setCssVar('--top-header-hover-color', '#f4f6fa')
+      setCssVar('--left-menu-hover-bg-color', '#f4f6fa')
       this.setCssVarTheme()
     },
     setCurrentSize(currentSize: ElementPlusSize) {
@@ -399,10 +365,10 @@ export const useAppStore = defineStore('app', {
     async loadTenantByWebsite() {
       try {
         const LoginApi = await import('@/api/login')
-        const website = window.location.hostname
+        // const website = window.location.hostname
         // const website = 'admin.ypesports.com'
         // const website = 'hnadmin.ypesports.com'
-        // const website = 'ziniuadmin.ypesports.com'
+        const website = 'ziniuadmin.ypesports.com'
         const tenantData = await LoginApi.getTenantByWebsite(website)
         if (tenantData && tenantData.name) {
           this.setTenantName(tenantData.name)

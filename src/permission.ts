@@ -6,6 +6,7 @@ import { usePageLoading } from '@/hooks/web/usePageLoading'
 import { useTitle } from '@/hooks/web/useTitle'
 import { useDictStoreWithOut } from '@/store/modules/dict'
 import { usePermissionStoreWithOut } from '@/store/modules/permission'
+import { useTagsViewStoreWithOut } from '@/store/modules/tagsView'
 import { useUserStoreWithOut } from '@/store/modules/user'
 import { getAccessToken } from '@/utils/auth'
 
@@ -14,6 +15,8 @@ import router from './router'
 const { start, done } = useNProgress()
 
 const { loadStart, loadDone } = usePageLoading()
+
+const dynamicRouteReloadKey = 'admin:dynamic-route-reloaded'
 
 function parseURL(url: string | null | undefined): { basePath: string, paramsObject: { [key: string]: string } } {
   // 如果输入为 null 或 undefined，返回空字符串和空对象
@@ -76,8 +79,13 @@ router.beforeEach(async (to, from, next) => {
         isRelogin.show = true
         await userStore.setUserInfoAction()
         isRelogin.show = false
-        // 后端过滤菜单
-        await permissionStore.generateRoutes()
+        // 在同一标签页换账号时，移除上一账号的动态路由和固定首页。
+        if (permissionStore.addRouters.length) {
+          permissionStore.addRouters.forEach(route => router.removeRoute(route.name))
+          useTagsViewStoreWithOut().$reset()
+          permissionStore.setMenuTabRouters([])
+        }
+        permissionStore.generateRoutes()
         permissionStore.getAddRouters.forEach((route) => {
           router.addRoute(route as unknown as RouteRecordRaw) // 动态添加可访问路由表
         })
@@ -87,6 +95,10 @@ router.beforeEach(async (to, from, next) => {
         const { paramsObject: query } = parseURL(redirect)
         const nextData = to.path === redirect ? { ...to, replace: true } : { path: redirect, query }
         next(nextData)
+      }
+      else if (to.path === '/index' && permissionStore.getPerspective === 'hq') {
+        const home = permissionStore.getRouters.find(group => !group.meta.hidden)?.children?.[0]
+        next(home ? { name: home.name, replace: true } : { path: '/403', replace: true })
       }
       else {
         next()
@@ -107,4 +119,20 @@ router.afterEach((to) => {
   useTitle(to?.meta?.title as string)
   done() // 结束Progress
   loadDone()
+  sessionStorage.removeItem(dynamicRouteReloadKey)
+})
+
+// 动态路由组件加载失败时，Vue Router 不会触发 afterEach，页面遮罩会一直保留。
+// Vite 热更新或发布后旧模块地址失效时，自动刷新一次即可重新获取路由组件；
+// 连续失败则停止重试并释放遮罩，避免页面陷入无限刷新。
+router.onError((error) => {
+  done()
+  loadDone()
+
+  const message = error instanceof Error ? error.message : String(error)
+  const isDynamicImportError = /Failed to fetch dynamically imported module|Importing a module script failed|Unable to preload CSS/.test(message)
+  if (!isDynamicImportError || sessionStorage.getItem(dynamicRouteReloadKey)) return
+
+  sessionStorage.setItem(dynamicRouteReloadKey, '1')
+  window.location.reload()
 })

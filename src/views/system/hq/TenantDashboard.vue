@@ -7,22 +7,14 @@ import * as TenantApi from '@/api/system/tenant'
 import * as TenantPackageApi from '@/api/system/tenantPackage'
 import { Echart } from '@/components/Echart'
 import SummaryCard from '@/components/SummaryCard/index.vue'
-import { useTagsView } from '@/hooks/web/useTagsView'
-import { usePermissionStore } from '@/store/modules/permission'
 import { fenToYuan } from '@/utils'
-import { setVisitTenantId } from '@/utils/auth'
 import { DICT_TYPE } from '@/utils/dict'
 import { dateFormatter } from '@/utils/formatTime'
-import { checkPermi } from '@/utils/permission'
 import RelationsPanel from '@/views/gamer/tenantOrder/RelationsPanel.vue'
 
 defineOptions({ name: 'HqTenantDashboard' })
 
 const router = useRouter()
-const message = useMessage()
-const tagsView = useTagsView()
-const permissionStore = usePermissionStore()
-
 const loading = shallowRef(false)
 const summaryLoading = shallowRef(false)
 const list = ref<any[]>([])
@@ -41,8 +33,6 @@ const queryParams = reactive({
 
 const relationTenantId = shallowRef<number>()
 const relationVisible = shallowRef(false)
-
-const canVisitTenant = computed(() => checkPermi(['system:tenant:visit']))
 
 const packageNameMap = computed(() => {
   const map = new Map<number, string>()
@@ -206,14 +196,6 @@ function openRelations(tenantId: number) {
   relationVisible.value = true
 }
 
-async function handleInspectTenant(row: any) {
-  setVisitTenantId(row.id)
-  await permissionStore.setPerspective('tenant')
-  tagsView.closeAll()
-  message.success(`已切换至租户视角：${row.name}`)
-  await router.push('/index')
-}
-
 onMounted(() => {
   loadTable()
   loadSnapshot()
@@ -222,79 +204,65 @@ onMounted(() => {
 
 <template>
   <div class="hq-dashboard">
-    <!-- 平台总览 4 格 KPI -->
-    <el-row :gutter="14" class="mb-3">
+    <el-row v-loading="summaryLoading" :gutter="12">
       <el-col :xs="24" :sm="12" :lg="6" class="mb-3">
-        <el-card shadow="never" :loading="summaryLoading">
-          <SummaryCard
-            title="入驻租户总数"
-            icon="ep:office-building"
-            icon-color="bg-indigo-50"
-            icon-bg-color="text-indigo-600"
-            :value="summaryStats.tenantTotal"
-            suffix=" 家"
-          />
-          <div class="mt-2 text-xs text-[var(--el-text-color-secondary)]">
-            营业中 {{ summaryStats.activeCount }} 家 · 30天内到期 {{ summaryStats.expiringSoonCount }} 家
-          </div>
-        </el-card>
+        <SummaryCard
+          title="入驻租户总数"
+          icon="ep:office-building"
+          icon-color="text-indigo-600"
+          icon-bg-color="bg-indigo-50"
+          :value="summaryStats.tenantTotal"
+          suffix=" 家"
+        >
+          营业中 {{ summaryStats.activeCount }} 家 · 30天内到期 {{ summaryStats.expiringSoonCount }} 家
+        </SummaryCard>
       </el-col>
       <el-col :xs="24" :sm="12" :lg="6" class="mb-3">
-        <el-card shadow="never" :loading="summaryLoading">
-          <SummaryCard
-            title="平台当月总收入"
-            icon="ep:trend-charts"
-            icon-color="bg-blue-50"
-            icon-bg-color="text-blue-600"
-            prefix="¥ "
-            :decimals="2"
-            :value="summaryStats.monthProfitYuan"
-          />
-          <div class="mt-2 text-xs text-[var(--el-text-color-secondary)]">
-            按各俱乐部租户当月利润实时汇总
-          </div>
-        </el-card>
+        <SummaryCard
+          title="平台当月总收入"
+          icon="ep:trend-charts"
+          icon-color="text-blue-600"
+          icon-bg-color="bg-blue-50"
+          prefix="¥ "
+          :decimals="2"
+          :value="summaryStats.monthProfitYuan"
+        >
+          各租户当月利润合计
+        </SummaryCard>
       </el-col>
       <el-col :xs="24" :sm="12" :lg="6" class="mb-3">
-        <el-card shadow="never" :loading="summaryLoading">
-          <SummaryCard
-            title="平台累计总收入"
-            icon="ep:coin"
-            icon-color="bg-emerald-50"
-            icon-bg-color="text-emerald-600"
-            prefix="¥ "
-            :decimals="2"
-            :value="summaryStats.totalProfitYuan"
-          />
-          <div class="mt-2 text-xs text-[var(--el-text-color-secondary)]">
-            全平台历史累计利润总额
-          </div>
-        </el-card>
+        <SummaryCard
+          title="平台累计总收入"
+          icon="ep:coin"
+          icon-color="text-emerald-600"
+          icon-bg-color="bg-emerald-50"
+          prefix="¥ "
+          :decimals="2"
+          :value="summaryStats.totalProfitYuan"
+        >
+          各租户历史利润合计
+        </SummaryCard>
       </el-col>
       <el-col :xs="24" :sm="12" :lg="6" class="mb-3">
-        <el-card shadow="never" :loading="summaryLoading">
-          <SummaryCard
-            title="在用租户套餐"
-            icon="ep:files"
-            icon-color="bg-amber-50"
-            icon-bg-color="text-amber-600"
-            :value="summaryStats.packageCount"
-            suffix=" 套"
-          />
-          <div class="mt-2 flex items-center justify-between text-xs text-[var(--el-text-color-secondary)]">
-            <span>支持跨租户派单与抽成结算</span>
-            <el-button link type="primary" size="small" @click="router.push('/hq-business/package-settlement')">
-              管理套餐
-            </el-button>
-          </div>
-        </el-card>
+        <SummaryCard
+          title="在用租户套餐"
+          icon="ep:files"
+          icon-color="text-amber-600"
+          icon-bg-color="bg-amber-50"
+          :value="summaryStats.packageCount"
+          suffix=" 套"
+        >
+          <el-button v-if="router.hasRoute('HqPackageSettlement')" link type="primary" size="small" @click="router.push('/hq-business/package-settlement')">
+            管理套餐
+          </el-button>
+        </SummaryCard>
       </el-col>
     </el-row>
 
     <!-- 图表概览：Top 租户当月收入排行 + 套餐分布 -->
     <el-row :gutter="14" class="mb-3">
       <el-col :xs="24" :lg="15" class="mb-3">
-        <el-card shadow="never" :loading="summaryLoading">
+        <el-card v-loading="summaryLoading" shadow="never">
           <template #header>
             <div class="flex items-center justify-between">
               <span class="text-[15px] font-semibold">当月收入 Top 8 租户</span>
@@ -307,7 +275,7 @@ onMounted(() => {
         </el-card>
       </el-col>
       <el-col :xs="24" :lg="9" class="mb-3">
-        <el-card shadow="never" :loading="summaryLoading">
+        <el-card v-loading="summaryLoading" shadow="never">
           <template #header>
             <span class="text-[15px] font-semibold">租户套餐结构分布</span>
           </template>
@@ -316,10 +284,10 @@ onMounted(() => {
       </el-col>
     </el-row>
 
-    <!-- 租户经营排行榜与一键巡检列表 -->
+    <!-- 租户经营排行 -->
     <ContentWrap>
       <div class="mb-3 flex flex-wrap items-center justify-between gap-3">
-        <span class="text-[15px] font-semibold">租户经营排行与巡检台</span>
+        <span class="text-[15px] font-semibold">租户经营排行</span>
         <el-form :model="queryParams" :inline="true" class="-mb-[12px]" @submit.prevent="handleQuery">
           <el-form-item label="租户名称">
             <el-input
@@ -399,16 +367,8 @@ onMounted(() => {
           </template>
         </el-table-column>
         <el-table-column label="到期时间" prop="expireTime" width="175" align="center" :formatter="dateFormatter" />
-        <el-table-column label="操作" width="180" fixed="right" align="center">
+        <el-table-column label="操作" width="110" fixed="right" align="center">
           <template #default="{ row }">
-            <el-button
-              v-if="canVisitTenant"
-              link
-              type="primary"
-              @click="handleInspectTenant(row)"
-            >
-              巡检租户
-            </el-button>
             <el-button
               v-hasPermi="['gamer:tenant-order-relation:update']"
               link

@@ -1,20 +1,14 @@
 <script lang="tsx">
-import { ElRadioButton, ElRadioGroup, ElSwitch, ElTooltip } from 'element-plus'
+import { ElSwitch, ElTooltip } from 'element-plus'
 import { computed, defineComponent, ref } from 'vue'
-import { useRouter } from 'vue-router'
 
 import { useDesign } from '@/hooks/web/useDesign'
 import { useEmitt } from '@/hooks/web/useEmitt'
-import { useTagsView } from '@/hooks/web/useTagsView'
 import { Breadcrumb } from '@/layout/components/Breadcrumb'
 import { Collapse } from '@/layout/components/Collapse'
 import { Message } from '@/layout/components/Message'
-import TenantVisit from '@/layout/components/TenantVisit/index.vue'
 import { UserInfo } from '@/layout/components/UserInfo'
 import { useAppStore } from '@/store/modules/app'
-import { usePermissionStore } from '@/store/modules/permission'
-import type { AdminPerspective } from '@/utils/adminMenuOrganizer'
-import { checkPermi } from '@/utils/permission'
 
 const { getPrefixCls, variables } = useDesign()
 
@@ -24,21 +18,10 @@ export default defineComponent({
   name: 'ToolHeader',
   setup() {
     const appStore = useAppStore()
-    const permissionStore = usePermissionStore()
-    const router = useRouter()
-    const tagsView = useTagsView()
-
     const breadcrumb = computed(() => appStore.getBreadcrumb)
     const hamburger = computed(() => appStore.getHamburger)
     const layout = computed(() => appStore.getLayout)
     const message = computed(() => appStore.getMessage)
-
-    const hasTenantVisitPermission = computed(
-      () => import.meta.env.VITE_APP_TENANT_ENABLE === 'true' && checkPermi(['system:tenant:visit']),
-    )
-
-    const hasHqMenus = computed(() => permissionStore.getHasHqMenus)
-    const perspective = computed(() => permissionStore.getPerspective)
 
     const orderSoundEnabled = ref(true)
     const { emitter } = useEmitt()
@@ -48,14 +31,6 @@ export default defineComponent({
       const next = Boolean(value)
       orderSoundEnabled.value = next
       emitter.emit('order-sound-toggle', next)
-    }
-
-    const handlePerspectiveChange = async (value: string | number | boolean | undefined) => {
-      const next: AdminPerspective = value === 'hq' ? 'hq' : 'tenant'
-      if (next === permissionStore.getPerspective) return
-      await permissionStore.setPerspective(next)
-      tagsView.closeAll()
-      await router.push(next === 'hq' ? '/hq-business/dashboard' : '/index')
     }
 
     return () => (
@@ -80,20 +55,6 @@ export default defineComponent({
             )
           : undefined}
         <div class="h-full flex items-center gap-3">
-          {hasHqMenus.value
-            ? (
-                <ElRadioGroup
-                  size="small"
-                  modelValue={perspective.value}
-                  onUpdate:modelValue={handlePerspectiveChange}
-                  aria-label="后台视角切换"
-                >
-                  <ElRadioButton value="tenant">租户视角</ElRadioButton>
-                  <ElRadioButton value="hq">总站视角</ElRadioButton>
-                </ElRadioGroup>
-              )
-            : undefined}
-          {hasTenantVisitPermission.value ? <TenantVisit /> : undefined}
           <ElTooltip
             content={orderSoundEnabled.value ? '关闭订单和申请提醒' : '开启订单和申请提醒'}
             placement="bottom"

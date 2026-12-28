@@ -3,7 +3,6 @@ import type { Gift } from '@/api/gamer/gift'
 import { GiftApi } from '@/api/gamer/gift'
 import type { GiftOrder } from '@/api/gamer/giftorder'
 import { GiftOrderApi } from '@/api/gamer/giftorder'
-import SummaryCard from '@/components/SummaryCard/index.vue'
 import { fenToYuan } from '@/utils'
 import { dateFormatter, formatDate } from '@/utils/formatTime'
 
@@ -134,26 +133,6 @@ const formRef = ref()
 const checkedIds = ref<number[]>([])
 const giftConfigDrawerVisible = shallowRef(false)
 
-const giftPageStats = computed(() => {
-  let paidFen = 0
-  let feeFen = 0
-  let refundFen = 0
-  for (const row of list.value) {
-    if ([1, 10].includes(Number(row.payStatus))) {
-      paidFen += Number(row.actualAmount || 0)
-      feeFen += Number(row.platformFee || 0)
-    }
-    if (refundStatus(row).value === 10) {
-      refundFen += Number(row.refundAmount || row.actualAmount || 0)
-    }
-  }
-  return {
-    paidYuan: Number(fenToYuan(paidFen)),
-    feeYuan: Number(fenToYuan(feeFen)),
-    refundYuan: Number(fenToYuan(refundFen)),
-  }
-})
-
 /** 批量删除礼物赠送订单 */
 // async function handleDeleteBatch() {
 //   try {
@@ -196,61 +175,6 @@ onMounted(() => {
 </script>
 
 <template>
-  <!-- 财务礼物打赏页保留 4 格 KPI 汇总条 -->
-  <el-row :gutter="14" class="mb-2">
-    <el-col :xs="24" :sm="12" :lg="6" class="mb-3">
-      <el-card shadow="never" :loading="loading">
-        <SummaryCard
-          title="打赏订单总数"
-          icon="ep:present"
-          icon-color="bg-blue-50"
-          icon-bg-color="text-blue-600"
-          :value="total"
-          suffix=" 笔"
-        />
-      </el-card>
-    </el-col>
-    <el-col :xs="24" :sm="12" :lg="6" class="mb-3">
-      <el-card shadow="never" :loading="loading">
-        <SummaryCard
-          title="本页已支付打赏"
-          icon="ep:money"
-          icon-color="bg-emerald-50"
-          icon-bg-color="text-emerald-600"
-          prefix="¥ "
-          :decimals="2"
-          :value="giftPageStats.paidYuan"
-        />
-      </el-card>
-    </el-col>
-    <el-col :xs="24" :sm="12" :lg="6" class="mb-3">
-      <el-card shadow="never" :loading="loading">
-        <SummaryCard
-          title="本页平台抽成"
-          icon="ep:trend-charts"
-          icon-color="bg-amber-50"
-          icon-bg-color="text-amber-600"
-          prefix="¥ "
-          :decimals="2"
-          :value="giftPageStats.feeYuan"
-        />
-      </el-card>
-    </el-col>
-    <el-col :xs="24" :sm="12" :lg="6" class="mb-3">
-      <el-card shadow="never" :loading="loading">
-        <SummaryCard
-          title="本页已退打赏"
-          icon="ep:refresh-left"
-          icon-color="bg-rose-50"
-          icon-bg-color="text-rose-600"
-          prefix="¥ "
-          :decimals="2"
-          :value="giftPageStats.refundYuan"
-        />
-      </el-card>
-    </el-col>
-  </el-row>
-
   <ContentWrap>
     <!-- 搜索工作栏 -->
     <el-form

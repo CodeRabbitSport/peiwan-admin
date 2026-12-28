@@ -57,20 +57,9 @@
   --transition-time-02: 0.2s;
 }
 
-.dark {
-  --app-content-bg-color: var(--el-bg-color);
-  /* Align top header colors with Element Plus dark tokens */
-  --top-header-bg-color: var(--el-bg-color);
-  --top-header-text-color: var(--el-text-color-primary);
-  --top-header-hover-color: var(--el-bg-color-overlay);
-  /* dark hover color for left menu */
-  --left-menu-hover-bg-color: var(--el-bg-color-overlay);
-  --el-bg-color-overlay: var(--left-menu-bg-color) !important;
-  --el-bg-color:#1E293B !important;
-}
-
 html,
 body {
+  color-scheme: light;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
 }

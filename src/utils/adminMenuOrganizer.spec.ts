@@ -1,9 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import {
-  detectHasHqMenus,
-  organizeAdminRoutes,
-} from './adminMenuOrganizer'
+import { organizeAdminRoutes } from './adminMenuOrganizer'
 
 function makeRoute(
   partial: Partial<AppCustomRouteRecordRaw> & { path: string, name: string },
@@ -122,9 +119,7 @@ const sampleHqExtraMenus: AppCustomRouteRecordRaw[] = [
 ]
 
 describe('adminMenuOrganizer 双视角菜单收编与权限契约', () => {
-  it('普通租户账号不识别为总站账号，生成 6 大经营域且商品管理为独立二级菜单', () => {
-    expect(detectHasHqMenus(sampleTenantBackendMenus)).toBe(false)
-
+  it('租户菜单生成 6 大经营域且商品管理为独立二级菜单', () => {
     const result = organizeAdminRoutes(sampleTenantBackendMenus, { perspective: 'tenant' })
     const visibleGroups = result.filter(item => item.visible !== false)
 
@@ -195,9 +190,8 @@ describe('adminMenuOrganizer 双视角菜单收编与权限契约', () => {
     expect(legacyRanking?.visible).toBe(false)
   })
 
-  it('超管账号识别出总站菜单后，切换到总站视角展示 3 大总控域 6 个页面，隔离日常租户菜单', () => {
+  it('总站菜单展示 3 大总控域 6 个页面，隔离日常租户菜单', () => {
     const superAdminMenus = [...sampleTenantBackendMenus, ...sampleHqExtraMenus]
-    expect(detectHasHqMenus(superAdminMenus)).toBe(true)
 
     const hqResult = organizeAdminRoutes(superAdminMenus, { perspective: 'hq' })
     const visibleGroups = hqResult.filter(item => item.visible !== false)

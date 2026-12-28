@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { LinkedTenant, RelatedStats } from '@/api/gamer/tenantOrder'
 import { getEffectiveTenants, getRelatedStats } from '@/api/gamer/tenantOrder'
-import { fenToYuan } from '@/utils'
+import { formatYuan } from '@/utils/formatter'
 
 const range = ref<[string, string]>()
 const sources = ref<LinkedTenant[]>([])
@@ -31,10 +31,10 @@ onMounted(() => {
 const cards = computed(() => [
   { title: '本站打手承接订单', value: data.value.orderCount || 0, unit: '单' },
   { title: '已完成订单', value: data.value.completedOrderCount || 0, unit: '单' },
-  { title: '关联订单实付规模', value: fenToYuan(data.value.actualAmount || 0), unit: '元' },
-  { title: '本站打手结算净额', value: fenToYuan(data.value.netFighterAmount || 0), unit: '元' },
+  { title: '关联订单实付规模', value: formatYuan(data.value.actualAmount || 0), unit: '元' },
+  { title: '本站打手结算净额', value: formatYuan(data.value.netFighterAmount || 0), unit: '元' },
   { title: '本站平台利润', value: '0.00', unit: '元' },
-  { title: '退款待追回', value: fenToYuan(data.value.pendingRecoveryAmount || 0), unit: '元' },
+  { title: '退款待追回', value: formatYuan(data.value.pendingRecoveryAmount || 0), unit: '元' },
 ])
 </script>
 
@@ -42,7 +42,7 @@ const cards = computed(() => [
   <ContentWrap>
     <el-form inline>
       <el-form-item label="来源租户">
-        <el-select v-model="sourceId" clearable placeholder="全部来源" class="w-48">
+        <el-select v-model="sourceId" clearable placeholder="全部来源" class="!w-[190px]">
           <el-option v-for="source in sources" :key="source.id" :label="source.name" :value="source.id" />
         </el-select>
       </el-form-item>
@@ -56,17 +56,38 @@ const cards = computed(() => [
       </el-form-item>
     </el-form>
     <el-alert v-if="failed" title="关联统计加载失败，请重试" type="error" :closable="false" class="mb-4" />
-    <el-row v-loading="loading" :gutter="16">
+    <el-row v-else v-loading="loading" :gutter="12">
       <el-col v-for="card in cards" :key="card.title" :xs="24" :sm="12" :lg="8">
-        <el-card shadow="never" class="mb-4">
-          <div class="mb-3 text-gray-500">
+        <el-card shadow="never" class="related-card">
+          <div class="text-sm text-[var(--el-text-color-regular)]">
             {{ card.title }}
-          </div><span class="text-3xl font-semibold">{{ card.value }}</span><span class="ml-2">{{ card.unit }}</span>
+          </div>
+          <div class="related-value" :title="`${card.value} ${card.unit}`">
+            {{ card.value }} <span class="text-sm">{{ card.unit }}</span>
+          </div>
         </el-card>
       </el-col>
     </el-row>
-    <p class="text-gray-500">
-      未结算订单的打手结算金额为 0。双方清算净额：¥{{ fenToYuan(data.bilateralPayableAmount || 0) }}（应结算减退款冲正，不代表已划款）。解除关联后，已承接订单仍保留在历史统计中。
+    <p v-if="!failed" class="my-0 text-sm text-[var(--el-text-color-secondary)]">
+      双方清算净额为 ¥ {{ formatYuan(data.bilateralPayableAmount) }}，按应结算金额减去退款冲正计算，实际划款以流水为准。未结算订单的打手结算金额为 0。解除关联后仍保留历史订单。
     </p>
   </ContentWrap>
 </template>
+
+<style scoped>
+.related-card {
+  margin-bottom: 12px;
+  container-type: inline-size;
+  --el-card-padding: 16px;
+}
+.related-value {
+  margin-top: 6px;
+  overflow: hidden;
+  font-size: clamp(17px, 9cqi, 26px);
+  font-weight: 600;
+  line-height: 32px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  font-variant-numeric: tabular-nums;
+}
+</style>

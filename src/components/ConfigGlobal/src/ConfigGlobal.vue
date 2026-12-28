@@ -23,8 +23,8 @@ provide('configGlobal', props)
 
 // 初始化主题与暗黑调色
 onMounted(() => {
-  // 依据缓存中的暗黑状态，应用对应的菜单/头部调色
-  appStore.setIsDark(appStore.getIsDark)
+  // 管理端固定使用浅色模式，不读取系统或历史缓存中的暗色状态。
+  appStore.setIsDark(false)
   appStore.setCssVarTheme()
 })
 

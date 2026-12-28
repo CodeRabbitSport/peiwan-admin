@@ -200,6 +200,16 @@ export function getRechargeAmount(params: any): Promise<number> {
 }
 
 // Response interface
+export interface StaticsWithdrawChannelRespVO {
+  /* 提现渠道，1微信、2支付宝收款、3银行卡、4支付宝账号 */
+  channel: number | null
+  /* 实际到账金额，单位为分 */
+  todayAmount: number
+  todayCount: number
+  yesterdayAmount: number
+  yesterdayCount: number
+}
+
 export interface StaticsDashboardRespVO {
   /* 已支付订单总笔数，包含退款中、已退款 */
   totalOrderCount?: number
@@ -236,6 +246,8 @@ export interface StaticsDashboardRespVO {
   todayPaidWithdrawAmount?: number
   /* 昨日打款金额（分） */
   yesterdayPaidWithdrawAmount?: number
+  /* 今日及昨日按打款时间统计的渠道金额和笔数 */
+  paidWithdrawChannelStatistics?: StaticsWithdrawChannelRespVO[]
 }
 
 /**

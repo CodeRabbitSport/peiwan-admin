@@ -275,7 +275,6 @@ defineExpose({ open, refresh, close })
     size="min(1120px, calc(100vw - 24px))"
     append-to-body
     destroy-on-close
-    :close-on-click-modal="false"
     :before-close="beforeClose"
     class="order-detail-drawer"
     aria-label="订单详情"

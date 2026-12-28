@@ -8,16 +8,21 @@ import type { StaticsDashboardRespVO } from '@/api/gamer/statics'
 import { getStaticDashboard } from '@/api/gamer/statics'
 import { WithdrawOrderApi } from '@/api/gamer/withdraworder'
 import { Echart } from '@/components/Echart'
-import SummaryCard from '@/components/SummaryCard/index.vue'
+import { useAppStore } from '@/store/modules/app'
 import { fenToYuan } from '@/utils'
+import { formatYuan } from '@/utils/formatter'
 import DepositRechargePage from '@/views/gamer/depositrecharge/index.vue'
 import UserIncomeExpensePage from '@/views/gamer/userincomeexpensedetail/index.vue'
 import WithdrawOrderPage from '@/views/gamer/withdraworder/index.vue'
+
+import FinanceSummary from './FinanceSummary.vue'
+import PaidWithdrawChannels from './PaidWithdrawChannels.vue'
 
 defineOptions({ name: 'GamerFinanceOverview' })
 
 type DatePreset = 'today' | 'yesterday' | 'last7days' | 'thisMonth' | 'lastMonth' | 'custom'
 
+const appStore = useAppStore()
 const datePreset = shallowRef<DatePreset>('thisMonth')
 const customRange = ref<[string, string] | null>(null)
 const loading = shallowRef(false)
@@ -90,76 +95,43 @@ function resolveRange() {
   }
 }
 
-const kpis = computed(() => {
-  const d = dashboard.value
-  const totalAmount = Number(fenToYuan(d.totalOrderAmount || 0))
-  const refundAmount = Number(fenToYuan(d.refundAmount || 0))
-  const netProfit = Number(fenToYuan((d.totalFeeAmount || 0) + (d.giftFeeAmount || 0)))
-  const todayWithdraw = Number(fenToYuan(d.todayPaidWithdrawAmount || 0))
-  const yesterdayWithdraw = Number(fenToYuan(d.yesterdayPaidWithdrawAmount || 0))
-  return { totalAmount, refundAmount, netProfit, todayWithdraw, yesterdayWithdraw }
-})
-
 const channelRows = computed(() => {
   const d = dashboard.value
   return [
-    {
-      channel: '手机端订单消费（小程序 / H5）',
-      amount: fenToYuan(d.mobileOrderAmount || 0),
-      note: '移动端已支付订单金额汇总',
-      drill: 'income' as const,
-    },
-    {
-      channel: '电脑端订单消费（PC / 端游）',
-      amount: fenToYuan(d.computerOrderAmount || 0),
-      note: '电脑端已支付订单金额汇总',
-      drill: 'income' as const,
-    },
-    {
-      channel: '打手/陪玩订单服务费抽成',
-      amount: fenToYuan(d.totalFeeAmount || 0),
-      note: '已结算订单平台抽成净收入',
-      drill: 'income' as const,
-    },
-    {
-      channel: '礼物打赏平台抽成',
-      amount: fenToYuan(d.giftFeeAmount || 0),
-      note: '礼物打赏订单平台分成收入',
-      drill: 'income' as const,
-    },
-    {
-      channel: '订单退款支出',
-      amount: fenToYuan(d.refundAmount || 0),
-      note: `共 ${d.totalRefundCount || 0} 笔退款成功订单`,
-      drill: 'income' as const,
-    },
+    { group: 'consumption', channel: '手机端消费', amount: d.mobileOrderAmount, note: '移动端已支付订单' },
+    { group: 'consumption', channel: '电脑端消费', amount: d.computerOrderAmount, note: '电脑端已支付订单' },
+    { group: 'profit', channel: '订单服务费', amount: d.totalFeeAmount, note: '打手与陪玩订单抽成' },
+    { group: 'profit', channel: '礼物打赏抽成', amount: d.giftFeeAmount, note: '礼物打赏平台分成' },
+    { channel: '订单退款', amount: d.refundAmount, note: `退款成功 ${d.totalRefundCount || 0} 笔` },
   ]
 })
 
+const composition = shallowRef<'consumption' | 'profit'>('consumption')
+const compositionData = computed(() => channelRows.value
+  .filter(row => row.group === composition.value)
+  .map(row => ({ name: row.channel, value: Number(fenToYuan(row.amount || 0)) })))
+
 const compositionChartOptions = computed<EChartsOption>(() => {
-  const d = dashboard.value
   return {
-    tooltip: { trigger: 'item' },
-    legend: { bottom: 0 },
+    color: ['#2563EB', '#14B8A6'],
+    tooltip: { trigger: 'item', valueFormatter: value => `¥ ${Number(value).toFixed(2)}` },
+    legend: { bottom: 0, icon: 'circle' },
     series: [
       {
-        name: '金额构成',
         type: 'pie',
-        radius: ['45%', '72%'],
-        center: ['50%', '44%'],
-        itemStyle: { borderRadius: 6, borderColor: '#fff', borderWidth: 2 },
-        data: [
-          { name: '手机端消费', value: Number(fenToYuan(d.mobileOrderAmount || 0)) },
-          { name: '电脑端消费', value: Number(fenToYuan(d.computerOrderAmount || 0)) },
-          { name: '服务费利润', value: Number(fenToYuan(d.totalFeeAmount || 0)) },
-          { name: '打赏抽成', value: Number(fenToYuan(d.giftFeeAmount || 0)) },
-        ],
+        radius: ['47%', '73%'],
+        center: ['50%', '43%'],
+        label: { formatter: '{d}%', fontWeight: 600 },
+        labelLine: { length: 9, length2: 8 },
+        itemStyle: { borderColor: '#fff', borderWidth: 2 },
+        data: compositionData.value,
       },
     ],
   }
 })
 
 async function loadData() {
+  if (datePreset.value !== 'custom') customRange.value = null
   loading.value = true
   try {
     const { startTime, endTime } = resolveRange()
@@ -187,8 +159,7 @@ onMounted(loadData)
 
 <template>
   <div class="finance-overview">
-    <!-- 顶部时间范围与快捷对账入口 -->
-    <ContentWrap class="mb-3">
+    <el-card shadow="never" class="finance-toolbar mb-3">
       <div class="flex flex-wrap items-center justify-between gap-3">
         <div class="flex flex-wrap items-center gap-3">
           <el-radio-group v-model="datePreset" @change="loadData">
@@ -215,125 +186,73 @@ onMounted(loadData)
             start-placeholder="开始日期"
             end-placeholder="结束日期"
             value-format="YYYY-MM-DD"
-            class="!w-[250px]"
+            class="!w-[250px] !flex-none"
             @change="handleCustomRangeChange"
           />
         </div>
 
-        <div class="flex flex-wrap items-center gap-2">
-          <el-button type="primary" plain @click="detailModalType = 'income'">
-            <Icon icon="ep:tickets" class="mr-1" />收支流水弹窗
+        <div class="finance-actions flex flex-wrap items-center gap-3">
+          <el-button type="primary" link @click="detailModalType = 'income'">
+            <Icon icon="ep:tickets" class="mr-1" />收支流水
           </el-button>
-          <el-button @click="detailModalType = 'recharge'">
-            <Icon icon="ep:coin" class="mr-1" />存单充值（{{ rechargePaidTotalCount }}）
+          <el-button type="primary" link @click="detailModalType = 'recharge'">
+            <Icon icon="ep:coin" class="mr-1" />存单充值 ({{ rechargePaidTotalCount }})
           </el-button>
           <el-badge :value="pendingWithdrawCount" :hidden="!pendingWithdrawCount" :max="99">
-            <el-button @click="detailModalType = 'withdraw'">
+            <el-button type="primary" link @click="detailModalType = 'withdraw'">
               <Icon icon="ep:wallet" class="mr-1" />待审提现
             </el-button>
           </el-badge>
         </div>
       </div>
-    </ContentWrap>
+    </el-card>
 
-    <!-- 财务核心 4 格 KPI 汇总条（按确认规范保留在财务页） -->
-    <el-row :gutter="14" class="mb-3">
-      <el-col :xs="24" :sm="12" :lg="6" class="mb-3">
-        <el-card shadow="never" :loading="loading">
-          <SummaryCard
-            title="订单实收总额"
-            icon="ep:money"
-            icon-color="bg-blue-50"
-            icon-bg-color="text-blue-600"
-            prefix="¥ "
-            :decimals="2"
-            :value="kpis.totalAmount"
-          />
-        </el-card>
-      </el-col>
-      <el-col :xs="24" :sm="12" :lg="6" class="mb-3">
-        <el-card shadow="never" :loading="loading">
-          <SummaryCard
-            title="退款总金额"
-            icon="ep:refresh-left"
-            icon-color="bg-rose-50"
-            icon-bg-color="text-rose-600"
-            prefix="¥ "
-            :decimals="2"
-            :value="kpis.refundAmount"
-          />
-        </el-card>
-      </el-col>
-      <el-col :xs="24" :sm="12" :lg="6" class="mb-3">
-        <el-card shadow="never" :loading="loading">
-          <SummaryCard
-            title="平台净收益（服务费+打赏）"
-            icon="ep:trend-charts"
-            icon-color="bg-emerald-50"
-            icon-bg-color="text-emerald-600"
-            prefix="¥ "
-            :decimals="2"
-            :value="kpis.netProfit"
-          />
-        </el-card>
-      </el-col>
-      <el-col :xs="24" :sm="12" :lg="6" class="mb-3">
-        <el-card shadow="never" :loading="loading">
-          <SummaryCard
-            title="今日已打款提现"
-            icon="ep:wallet"
-            icon-color="bg-amber-50"
-            icon-bg-color="text-amber-600"
-            prefix="¥ "
-            :decimals="2"
-            :value="kpis.todayWithdraw"
-          />
-          <div class="mt-2 text-xs text-[var(--el-text-color-secondary)]">
-            昨日打款：¥{{ kpis.yesterdayWithdraw.toFixed(2) }}
+    <FinanceSummary v-loading="loading" :data="dashboard" />
+
+    <div class="finance-panels">
+      <el-card v-loading="loading" shadow="never">
+        <template #header>
+          <div class="panel-heading">
+            收支分项
           </div>
-        </el-card>
-      </el-col>
-    </el-row>
+        </template>
+        <el-table :data="channelRows">
+          <el-table-column prop="channel" label="项目" min-width="120">
+            <template #default="{ row }">
+              {{ row.channel }}
+              <div v-if="appStore.getMobile" class="text-xs text-[var(--el-text-color-secondary)]">
+                {{ row.note }}
+              </div>
+            </template>
+          </el-table-column>
+          <el-table-column v-if="!appStore.getMobile" prop="note" label="统计说明" min-width="165" />
+          <el-table-column prop="amount" label="金额（元）" min-width="145" align="right">
+            <template #default="{ row }">
+              <span class="font-semibold tabular-nums">{{ formatYuan(row.amount) }}</span>
+            </template>
+          </el-table-column>
+        </el-table>
+      </el-card>
+      <el-card v-loading="loading" shadow="never">
+        <template #header>
+          <div class="panel-heading">
+            金额构成
+            <el-radio-group v-model="composition" size="small" aria-label="金额构成">
+              <el-radio-button value="consumption">
+                终端消费
+              </el-radio-button>
+              <el-radio-button value="profit">
+                平台抽成
+              </el-radio-button>
+            </el-radio-group>
+          </div>
+        </template>
+        <Echart v-if="compositionData.some(item => item.value > 0)" :height="245" :options="compositionChartOptions" />
+        <el-empty v-else :image-size="92" description="所选时间内暂无数据" />
+      </el-card>
+    </div>
 
-    <!-- 渠道与终端收款对账表 + 构成分布图 -->
-    <el-row :gutter="14">
-      <el-col :xs="24" :lg="15" class="mb-3">
-        <el-card shadow="never" :loading="loading">
-          <template #header>
-            <div class="flex items-center justify-between">
-              <span class="text-[15px] font-semibold">收款与利润分项对账</span>
-              <el-button link type="primary" @click="detailModalType = 'income'">
-                钻取全部流水
-              </el-button>
-            </div>
-          </template>
-          <el-table :data="channelRows" stripe>
-            <el-table-column prop="channel" label="收支分项" min-width="220" />
-            <el-table-column prop="amount" label="金额（元）" width="150" align="right">
-              <template #default="{ row }">
-                <span class="font-semibold">¥{{ row.amount }}</span>
-              </template>
-            </el-table-column>
-            <el-table-column prop="note" label="口径说明" min-width="210" />
-            <el-table-column label="明细钻取" width="110" align="center">
-              <template #default="{ row }">
-                <el-button link type="primary" @click="detailModalType = row.drill">
-                  查明细
-                </el-button>
-              </template>
-            </el-table-column>
-          </el-table>
-        </el-card>
-      </el-col>
-      <el-col :xs="24" :lg="9" class="mb-3">
-        <el-card shadow="never" :loading="loading">
-          <template #header>
-            <span class="text-[15px] font-semibold">终端消费与抽成结构</span>
-          </template>
-          <Echart :height="285" :options="compositionChartOptions" />
-        </el-card>
-      </el-col>
-    </el-row>
+    <PaidWithdrawChannels v-loading="loading" class="mt-3" :statistics="dashboard.paidWithdrawChannelStatistics" />
 
     <!-- 页内弹窗钻取流水明细 -->
     <el-dialog
@@ -350,3 +269,40 @@ onMounted(loadData)
     </el-dialog>
   </div>
 </template>
+
+<style scoped>
+.finance-overview {
+  container-type: inline-size;
+}
+.finance-toolbar :deep(.el-card__body) {
+  padding: 12px 16px;
+}
+.finance-actions .el-button + .el-button {
+  margin-left: 0;
+}
+.finance-panels {
+  display: grid;
+  gap: 12px;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+}
+.finance-panels :deep(.el-card__header) {
+  padding: 14px 16px;
+}
+.finance-panels :deep(.el-card__body) {
+  padding: 16px;
+}
+.panel-heading {
+  display: flex;
+  min-height: 24px;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  font-size: 15px;
+  font-weight: 600;
+}
+@container (max-width: 920px) {
+  .finance-panels {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+</style>

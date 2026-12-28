@@ -9,6 +9,7 @@ import { setupI18n } from '@/plugins/vueI18n'
 
 // 引入状态管理
 import { setupStore } from '@/store'
+import { CACHE_KEY, useCache } from '@/hooks/web/useCache'
 
 // 全局组件
 import { setupGlobCom } from '@/components'
@@ -50,9 +51,15 @@ const setupAll = async () => {
 
   setupStore(app)
 
+  // 旧版巡检会缓存访问租户，登录账号固定视角后不再代入其他租户。
+  useCache().wsCache.delete(CACHE_KEY.VisitTenantId)
+
   // 获取租户信息和网站配置
   const { useAppStoreWithOut } = await import('@/store/modules/app')
   const appStore = useAppStoreWithOut()
+
+  // 在应用挂载前清理历史暗色状态，避免系统暗色或旧缓存影响全站样式。
+  appStore.setIsDark(false)
 
   // 先加载租户信息
   await appStore.loadTenantByWebsite()

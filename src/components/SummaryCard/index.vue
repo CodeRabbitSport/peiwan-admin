@@ -1,57 +1,82 @@
 <script lang="ts" setup>
-import { toNumber } from 'lodash-es'
-
-import { propTypes } from '@/utils/propTypes'
-
-/** 统计卡片 */
 defineOptions({ name: 'SummaryCard' })
 
-defineProps({
-  title: propTypes.string.def(''),
-  tooltip: propTypes.string.def(''),
-  icon: propTypes.string.def(''),
-  iconColor: propTypes.string.def(''),
-  iconBgColor: propTypes.string.def(''),
-  prefix: propTypes.string.def(''),
-  suffix: propTypes.string.def(''),
-  value: propTypes.number.def(0),
-  decimals: propTypes.number.def(0),
-  percent: propTypes.oneOfType([Number, String]).def(undefined),
-})
+const props = defineProps<{
+  title: string
+  icon: string
+  iconColor?: string
+  iconBgColor?: string
+  prefix?: string
+  suffix?: string
+  value: number
+  decimals?: number
+}>()
+
+const formattedValue = computed(() => props.value.toLocaleString('zh-CN', {
+  minimumFractionDigits: props.decimals ?? 0,
+  maximumFractionDigits: props.decimals ?? 0,
+}))
 </script>
 
 <template>
-  <div class="flex flex-row items-center gap-3 rounded bg-[var(--el-bg-color-overlay)] p-4">
-    <div
-      class="h-12 w-12 flex flex-shrink-0 items-center justify-center rounded-1"
-      :class="`${iconColor} ${iconBgColor}`"
-    >
-      <Icon :icon="icon" class="!text-6" />
+  <el-card class="summary-card" shadow="never">
+    <div class="summary-title">
+      {{ title }}
+      <span class="summary-icon" :class="[iconColor || 'text-[var(--el-color-primary)]', iconBgColor || 'bg-[var(--el-color-primary-light-9)]']">
+        <Icon :icon="icon" :size="17" />
+      </span>
     </div>
-    <div class="min-w-0 flex flex-col gap-1">
-      <div class="flex items-center gap-1 text-gray-500">
-        <span class="text-3.5">{{ title }}</span>
-        <el-tooltip v-if="tooltip" :content="tooltip" placement="top-start">
-          <Icon icon="ep:warning" class="item-center flex !text-3" />
-        </el-tooltip>
-      </div>
-      <div class="flex flex-row items-baseline gap-2">
-        <div class="text-7">
-          <slot name="value">
-            <CountTo :prefix="prefix" :suffix="suffix" :end-val="value" :decimals="decimals" />
-          </slot>
-        </div>
-        <span
-          v-if="percent !== undefined"
-          :class="toNumber(percent) > 0 ? 'text-red-500' : 'text-green-500'"
-        >
-          <span class="text-sm">{{ Math.abs(toNumber(percent)) }}%</span>
-          <Icon
-            :icon="toNumber(percent) > 0 ? 'ep:caret-top' : 'ep:caret-bottom'"
-            class="ml-0.5 !text-3"
-          />
-        </span>
-      </div>
+    <div class="summary-value" :title="`${prefix ?? ''}${formattedValue}${suffix ?? ''}`">
+      <span v-if="prefix" class="unit">{{ prefix }}</span>{{ formattedValue }}<span v-if="suffix" class="unit">{{ suffix }}</span>
     </div>
-  </div>
+    <div v-if="$slots.default" class="summary-detail">
+      <slot />
+    </div>
+  </el-card>
 </template>
+
+<style scoped>
+.summary-card {
+  min-width: 0;
+  height: 100%;
+  border-radius: var(--el-border-radius-base);
+  font-variant-numeric: tabular-nums;
+  container-type: inline-size;
+  --el-card-padding: 16px;
+}
+.summary-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  color: var(--el-text-color-regular);
+  font-size: 14px;
+  line-height: 20px;
+}
+.summary-icon {
+  display: grid;
+  width: 28px;
+  height: 28px;
+  border-radius: 7px;
+  flex-shrink: 0;
+  place-items: center;
+}
+.summary-value {
+  margin: 6px 0;
+  overflow: hidden;
+  color: var(--el-text-color-primary);
+  font-size: clamp(17px, 9cqi, 26px);
+  font-weight: 600;
+  line-height: 32px;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.unit {
+  font-size: 0.75em;
+}
+.summary-detail {
+  color: var(--el-text-color-secondary);
+  font-size: 13px;
+  line-height: 20px;
+}
+</style>

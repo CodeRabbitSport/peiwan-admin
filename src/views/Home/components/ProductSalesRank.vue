@@ -70,17 +70,18 @@ onActivated(loadRank)
   <el-card v-loading="loading" shadow="never" class="mb-4">
     <template #header>
       <div class="flex flex-wrap items-center justify-between gap-3">
-        <span class="text-base font-medium">商品出售数量排行榜 · Top10</span>
+        <span>商品销量 Top 10</span>
         <div class="flex flex-wrap items-center gap-3">
           <el-select
             v-if="canViewCategories"
             v-model="categoryId"
             aria-label="排行榜分类"
-            placeholder="总榜（全部分类）"
+            placeholder="全部分类"
+            size="small"
             clearable
             filterable
             :loading="categoriesLoading"
-            class="!w-[220px]"
+            class="!w-[145px]"
           >
             <el-option v-for="category in categories" :key="category.id" :label="category.categoryName" :value="category.id" />
           </el-select>
@@ -103,22 +104,19 @@ onActivated(loadRank)
       </template>
     </el-alert>
     <el-table :data="rows" border max-height="620" :empty-text="loadFailed ? '暂时无法获取排行' : '暂无商品销售数据'">
-      <el-table-column type="index" label="排名" width="70" align="center" />
-      <el-table-column prop="productId" label="商品 ID" width="110" />
-      <el-table-column prop="productName" label="商品名称" min-width="220" show-overflow-tooltip />
-      <el-table-column label="游戏分类" min-width="160" show-overflow-tooltip>
+      <el-table-column type="index" label="排名" width="56" align="center" />
+      <el-table-column prop="productId" label="商品 ID" width="84" show-overflow-tooltip />
+      <el-table-column prop="productName" label="商品名称" min-width="140" show-overflow-tooltip />
+      <el-table-column label="游戏分类" min-width="104" show-overflow-tooltip>
         <template #default="scope">
           {{ scope.row.categoryName || '-' }}
         </template>
       </el-table-column>
-      <el-table-column prop="salesCount" label="出售数量（单）" min-width="150" align="right" />
-      <el-table-column prop="orderCount" label="订单笔数" min-width="130" align="right" />
+      <el-table-column prop="salesCount" label="售出数量" min-width="90" align="right" />
+      <el-table-column prop="orderCount" label="订单笔数" min-width="90" align="right" />
     </el-table>
     <p class="mb-0 mt-3 text-sm text-gray-500">
-      按已支付且未退款成功的订单商品数量（含赠送）降序取前 10 名，不含虚拟销量。
-      <template v-if="canViewCategories">
-        清空分类查看总榜；选择分类查看该分类排行。
-      </template>
+      按已支付订单的商品数量排名，含赠送数量，扣除退款成功的订单，不含虚拟销量。
     </p>
   </el-card>
 </template>

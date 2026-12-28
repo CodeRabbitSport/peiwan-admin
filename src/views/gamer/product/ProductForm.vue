@@ -718,7 +718,7 @@ function initDiscountFields() {
                 <el-input-number v-model="row.extraPrice" :min="0" :precision="2" class="!w-full" />
               </template>
             </el-table-column>
-            <el-table-column label="操作" width="80" align="center">
+            <el-table-column label="操作" width="80" align="center" fixed="right">
               <template #default="{ $index }">
                 <el-button type="danger" link @click="formData.specs.splice($index, 1)">
                   删除

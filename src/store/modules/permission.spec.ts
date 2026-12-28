@@ -5,6 +5,7 @@ const cacheStore = new Map<string, any>()
 
 vi.mock('@/hooks/web/useCache', () => ({
   CACHE_KEY: {
+    USER: 'user',
     ROLE_ROUTERS: 'roleRouters',
   },
   useCache: () => ({
@@ -27,7 +28,8 @@ describe('permissionStore 双视角菜单与数据概览置顶整合', () => {
     setActivePinia(createPinia())
   })
 
-  it('租户视角下将「数据概览(/index)」并入「工作台」首项，并隐藏顶层重复 Home 项', async () => {
+  it('租户视角下将「数据概览(/index)」并入「工作台」首项，并隐藏顶层重复 Home 项', () => {
+    cacheStore.set('user', { user: { tenantId: 186 } })
     cacheStore.set('roleRouters', [
       {
         id: 1,
@@ -58,9 +60,8 @@ describe('permissionStore 双视角菜单与数据概览置顶整合', () => {
     ])
 
     const store = usePermissionStore()
-    await store.generateRoutes()
+    store.generateRoutes()
 
-    expect(store.getHasHqMenus).toBe(false)
     expect(store.getPerspective).toBe('tenant')
 
     const visibleMenus = store.getRouters.filter(r => !r.meta?.hidden)
@@ -71,7 +72,8 @@ describe('permissionStore 双视角菜单与数据概览置顶整合', () => {
     ])
   })
 
-  it('超管账号调用 setPerspective("hq") 后切换为总站 3 域菜单并将租户数据看板设为 affix', async () => {
+  it('租户 ID 为 1 的账号展示总站菜单并将租户数据看板设为 affix', () => {
+    cacheStore.set('user', { user: { tenantId: 1 } })
     cacheStore.set('roleRouters', [
       {
         id: 1,
@@ -135,10 +137,7 @@ describe('permissionStore 双视角菜单与数据概览置顶整合', () => {
     ])
 
     const store = usePermissionStore()
-    await store.generateRoutes()
-    expect(store.getHasHqMenus).toBe(true)
-
-    await store.setPerspective('hq')
+    store.generateRoutes()
     expect(store.getPerspective).toBe('hq')
 
     const visibleMenus = store.getRouters.filter(r => !r.meta?.hidden)

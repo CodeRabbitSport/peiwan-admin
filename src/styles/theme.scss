@@ -1,6 +1,8 @@
 /* Ant Design-like theme overrides for Element Plus (via CSS variables) */
 
 :root {
+  color-scheme: light;
+
   /* Brand colors — 清爽电竞蓝白风格 */
   --el-color-primary: #2563eb;
   --el-color-success: #16a34a;
@@ -58,43 +60,4 @@
 .el-table .cell {
   // color: var(--el-text-color-regular);
   color: #374151;
-}
-
-/* Dark mode primary alignment */
-.dark {
-  --el-color-primary: #177ddc;
-
-  /* Table variables aligned to left menu palette */
-  --el-table-bg-color: var(--left-menu-bg-color);
-  --el-table-tr-bg-color: var(--left-menu-bg-color);
-  --el-table-header-bg-color: var(--left-menu-bg-color);
-  --el-table-header-text-color: var(--left-menu-text-color);
-  --el-table-text-color: var(--left-menu-text-color);
-  --el-table-border-color: var(--el-border-color);
-  --el-table-row-hover-bg-color: var(--left-menu-hover-bg-color);
-
-  /* Force table surfaces to use the same background and text as menu */
-  .el-table,
-  .el-table__inner-wrapper,
-  .el-table__body-wrapper,
-  .el-table__header-wrapper {
-    background-color: var(--left-menu-bg-color) !important;
-  }
-
-  .el-table th.el-table__cell,
-  .el-table td.el-table__cell,
-  .el-table .cell {
-    background-color: var(--left-menu-bg-color) !important;
-    color: var(--left-menu-text-color) !important;
-  }
-
-  .el-table--enable-row-hover .el-table__body tr:hover > td {
-    background-color: var(--left-menu-hover-bg-color) !important;
-  }
-
-  .el-table__empty-block,
-  .el-table__expanded-cell {
-    background-color: var(--left-menu-bg-color) !important;
-    color: var(--left-menu-text-color) !important;
-  }
 }

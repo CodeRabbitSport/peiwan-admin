@@ -26,8 +26,6 @@ const collapse = computed(() => appStore.getCollapse)
 
 const isHqPerspective = computed(() => permissionStore.getPerspective === 'hq')
 
-const homeTarget = computed(() => (isHqPerspective.value ? '/hq-business/dashboard' : '/'))
-
 onMounted(() => {
   if (unref(collapse)) show.value = false
 })
@@ -71,7 +69,7 @@ watch(
         prefixCls,
         layout !== 'classic' ? `${prefixCls}__Top` : '',
       ]"
-      :to="homeTarget"
+      to="/"
     >
       <img
         v-if="logoUrl"

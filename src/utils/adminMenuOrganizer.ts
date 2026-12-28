@@ -15,15 +15,6 @@ interface CollectedLeaf {
   rawComponent: string
 }
 
-const HQ_COMPONENT_PATTERNS = [
-  /^system\/tenant\/index$/,
-  /^system\/tenantPackage\/index$/,
-  /^system\/menu\/index$/,
-  /^system\/dict\/index$/,
-  /^pay\/(?!cashier)/,
-  /^infra\//,
-]
-
 function normalizeComponentKey(component?: string): string {
   return (component || '').replace(/^\//, '').split('?')[0].trim()
 }
@@ -52,15 +43,6 @@ function collectLeafRoutes(
   return result
 }
 
-export function detectHasHqMenus(routes: AppCustomRouteRecordRaw[]): boolean {
-  const leaves = collectLeafRoutes(routes)
-  return leaves.some(
-    leaf =>
-      leaf.route.visible !== false
-      && HQ_COMPONENT_PATTERNS.some(pattern => pattern.test(leaf.componentKey)),
-  )
-}
-
 let syntheticIdCounter = 900000
 
 function createDirectoryRoute(params: {
@@ -68,7 +50,6 @@ function createDirectoryRoute(params: {
   name: string
   componentName: string
   icon: string
-  visible?: boolean
   children: AppCustomRouteRecordRaw[]
 }): AppCustomRouteRecordRaw {
   return {
@@ -78,7 +59,7 @@ function createDirectoryRoute(params: {
     name: params.name,
     componentName: params.componentName,
     icon: params.icon,
-    visible: params.visible ?? true,
+    visible: true,
     keepAlive: true,
     alwaysShow: true,
     children: params.children,
@@ -91,7 +72,6 @@ function createPageRoute(params: {
   component: string
   componentName: string
   icon?: string
-  visible?: boolean
   keepAlive?: boolean
 }): AppCustomRouteRecordRaw {
   return {
@@ -102,7 +82,7 @@ function createPageRoute(params: {
     component: params.component,
     componentName: params.componentName,
     icon: params.icon ?? '',
-    visible: params.visible ?? true,
+    visible: true,
     keepAlive: params.keepAlive ?? true,
     alwaysShow: false,
   }
@@ -142,10 +122,7 @@ function hideLegacyTree(
   })
 }
 
-function buildTenantGroups(
-  hasComp: (key: string) => boolean,
-  visible: boolean,
-): AppCustomRouteRecordRaw[] {
+function buildTenantGroups(hasComp: (key: string) => boolean): AppCustomRouteRecordRaw[] {
   const groups: AppCustomRouteRecordRaw[] = []
 
   // 1. 工作台
@@ -165,7 +142,6 @@ function buildTenantGroups(
         name: '统一订单',
         componentName: 'OrderManagement',
         component: `gamer/orders/index?orderTypes=${orderTypes.join(',')}&initialType=${initialType}`,
-        visible,
       }),
     )
   }
@@ -185,7 +161,6 @@ function buildTenantGroups(
         name: '售后投诉',
         componentName: 'GamerComplaintsCenter',
         component: `gamer/complaints/index?tabs=${complaintTabs.join(',')}`,
-        visible,
       }),
     )
   }
@@ -197,7 +172,6 @@ function buildTenantGroups(
         name: '工作台',
         componentName: 'TenantWorkspaceRoot',
         icon: 'ep:monitor',
-        visible,
         children: workspaceChildren,
       }),
     )
@@ -212,7 +186,6 @@ function buildTenantGroups(
         name: '老板 / 用户',
         componentName: 'UserInfo',
         component: 'gamer/userinfo/index',
-        visible,
       }),
     )
   }
@@ -223,7 +196,6 @@ function buildTenantGroups(
         name: '打手管理',
         componentName: 'Fighter',
         component: 'gamer/fighter/index',
-        visible,
       }),
     )
   }
@@ -234,7 +206,6 @@ function buildTenantGroups(
         name: '陪玩管理',
         componentName: 'Companion',
         component: 'gamer/companion/index',
-        visible,
       }),
     )
   }
@@ -245,7 +216,6 @@ function buildTenantGroups(
         name: '实名审核',
         componentName: 'UserAuthVerification',
         component: 'gamer/userauthverification/index',
-        visible,
       }),
     )
   }
@@ -256,7 +226,6 @@ function buildTenantGroups(
         name: '用户与人员',
         componentName: 'TenantPeopleRoot',
         icon: 'ep:user',
-        visible,
         children: peopleChildren,
       }),
     )
@@ -288,7 +257,6 @@ function buildTenantGroups(
         name: '财务统计',
         componentName: 'GamerFinanceOverview',
         component: 'gamer/finance/overview',
-        visible,
       }),
     )
   }
@@ -299,7 +267,6 @@ function buildTenantGroups(
         name: '资金与存单',
         componentName: 'GamerFinanceFunds',
         component: `gamer/finance/funds?tabs=${fundTabs.join(',')}`,
-        visible,
       }),
     )
   }
@@ -310,7 +277,6 @@ function buildTenantGroups(
         name: '提现审核',
         componentName: 'WithdrawOrder',
         component: 'gamer/withdraworder/index',
-        visible,
       }),
     )
   }
@@ -321,7 +287,6 @@ function buildTenantGroups(
         name: '礼物打赏',
         componentName: 'GiftOrder',
         component: 'gamer/giftorder/index',
-        visible,
       }),
     )
   }
@@ -332,7 +297,6 @@ function buildTenantGroups(
         name: '财务结算',
         componentName: 'TenantFinanceRoot',
         icon: 'ep:wallet',
-        visible,
         children: financeChildren,
       }),
     )
@@ -347,7 +311,6 @@ function buildTenantGroups(
         name: '游戏管理',
         componentName: 'ProductCategory',
         component: 'gamer/productcategory/index',
-        visible,
       }),
     )
   }
@@ -358,7 +321,6 @@ function buildTenantGroups(
         name: '商品管理',
         componentName: 'Product',
         component: 'gamer/product/index',
-        visible,
       }),
     )
   }
@@ -375,7 +337,6 @@ function buildTenantGroups(
         name: '等级与分成',
         componentName: 'GamerLevelCenter',
         component: `gamer/level-center/index?tabs=${levelTabs.join(',')}`,
-        visible,
       }),
     )
   }
@@ -386,7 +347,6 @@ function buildTenantGroups(
         name: '页面装修预览',
         componentName: 'PageSetting',
         component: 'system/page/Setting?section=decoration',
-        visible,
       }),
     )
   }
@@ -397,7 +357,6 @@ function buildTenantGroups(
         name: '商品与游戏',
         componentName: 'TenantGoodsRoot',
         icon: 'ep:goods',
-        visible,
         children: goodsChildren,
       }),
     )
@@ -420,7 +379,6 @@ function buildTenantGroups(
         name: '营销与奖品',
         componentName: 'GamerMarketingCenter',
         component: `gamer/marketing/index?tabs=${marketingTabs.join(',')}`,
-        visible,
       }),
     )
   }
@@ -440,7 +398,6 @@ function buildTenantGroups(
         name: '社区与内容',
         componentName: 'GamerCommunityCenter',
         component: `gamer/community/index?tabs=${communityTabs.join(',')}`,
-        visible,
       }),
     )
   }
@@ -451,7 +408,6 @@ function buildTenantGroups(
         name: '运营与内容',
         componentName: 'TenantGrowthRoot',
         icon: 'ep:present',
-        visible,
         children: growthChildren,
       }),
     )
@@ -466,7 +422,6 @@ function buildTenantGroups(
         name: '设置中心',
         componentName: 'SettingsCenter',
         component: 'system/settings/index?cat=overview',
-        visible,
       }),
     )
   }
@@ -486,7 +441,6 @@ function buildTenantGroups(
         name: '员工与日志',
         componentName: 'TenantStaffAudit',
         component: `system/staff-audit/index?tabs=${staffTabs.join(',')}`,
-        visible,
       }),
     )
   }
@@ -497,7 +451,6 @@ function buildTenantGroups(
         name: '系统与设置',
         componentName: 'TenantSystemRoot',
         icon: 'ep:setting',
-        visible,
         children: systemChildren,
       }),
     )
@@ -506,10 +459,7 @@ function buildTenantGroups(
   return groups
 }
 
-function buildHqGroups(
-  hasComp: (key: string) => boolean,
-  visible: boolean,
-): AppCustomRouteRecordRaw[] {
+function buildHqGroups(hasComp: (key: string) => boolean): AppCustomRouteRecordRaw[] {
   const groups: AppCustomRouteRecordRaw[] = []
 
   // 1. 租户经营
@@ -521,14 +471,12 @@ function buildHqGroups(
         name: '租户数据看板',
         componentName: 'HqTenantDashboard',
         component: 'system/hq/TenantDashboard',
-        visible,
       }),
       createPageRoute({
         path: 'tenants',
         name: '租户管理',
         componentName: 'SystemTenant',
         component: 'system/tenant/index',
-        visible,
       }),
     )
   }
@@ -545,7 +493,6 @@ function buildHqGroups(
         name: '套餐与跨店结算',
         componentName: 'HqPackageSettlement',
         component: `system/hq/PackageSettlement?tabs=${pkgSettlementTabs.join(',')}`,
-        visible,
       }),
     )
   }
@@ -556,7 +503,6 @@ function buildHqGroups(
         name: '租户经营',
         componentName: 'HqBusinessRoot',
         icon: 'ep:office-building',
-        visible,
         children: businessChildren,
       }),
     )
@@ -583,7 +529,6 @@ function buildHqGroups(
         name: '总站系统设置',
         componentName: 'HqPlatformSettings',
         component: `system/hq/PlatformSettings?tabs=${platformSettingTabs.join(',')}`,
-        visible,
       }),
     )
   }
@@ -616,7 +561,6 @@ function buildHqGroups(
         name: '支付与第三方通道',
         componentName: 'HqPaymentChannels',
         component: `system/hq/PaymentChannels?tabs=${channelTabs.join(',')}`,
-        visible,
       }),
     )
   }
@@ -627,7 +571,6 @@ function buildHqGroups(
         name: '系统与通道',
         componentName: 'HqSystemRoot',
         icon: 'ep:connection',
-        visible,
         children: hqSystemChildren,
       }),
     )
@@ -661,14 +604,12 @@ function buildHqGroups(
         name: '运维与审计',
         componentName: 'HqInfraRoot',
         icon: 'ep:cpu',
-        visible,
         children: [
           createPageRoute({
             path: 'ops',
             name: '运维监控与日志',
             componentName: 'HqInfraOps',
             component: `system/hq/InfraOps?tabs=${infraTabs.join(',')}`,
-            visible,
           }),
         ],
       }),
@@ -690,16 +631,7 @@ export function organizeAdminRoutes(
   )
   const hasComp = (key: string) => visibleComponents.has(key)
 
-  const hasHq = detectHasHqMenus(routes)
-  const activePerspective: AdminPerspective
-    = options.perspective === 'hq' && hasHq ? 'hq' : 'tenant'
-
-  const tenantGroups = buildTenantGroups(hasComp, activePerspective === 'tenant')
-  const hqGroups = hasHq ? buildHqGroups(hasComp, activePerspective === 'hq') : []
-
-  const organized = activePerspective === 'hq'
-    ? [...hqGroups, ...tenantGroups]
-    : [...tenantGroups, ...hqGroups]
+  const organized = options.perspective === 'hq' ? buildHqGroups(hasComp) : buildTenantGroups(hasComp)
 
   const claimedNames = new Set<string>()
   for (const group of organized) {
