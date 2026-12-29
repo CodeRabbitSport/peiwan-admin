@@ -1,0 +1,71 @@
+.community-search {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 16px 20px;
+}
+.community-search :deep(.el-form-item) {
+  margin: 0;
+}
+.community-search :deep(.el-form-item__label) {
+  white-space: nowrap;
+}
+.community-search :deep(.el-form-item__content) {
+  width: 240px;
+  min-width: 0;
+}
+.community-search :deep(.el-input),
+.community-search :deep(.el-date-editor),
+.community-search :deep(.el-select) {
+  width: 100% !important;
+}
+.community-search :deep(.filter-actions .el-form-item__content) {
+  width: auto;
+  gap: 8px;
+}
+.community-search :deep(.filter-actions .el-button + .el-button) {
+  margin-left: 0;
+}
+.reference-link {
+  min-width: 0;
+  max-width: 100%;
+  height: auto;
+  padding: 0;
+  vertical-align: middle;
+}
+.reference-link :deep(span) {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.community-user {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+.community-user :deep(.el-avatar) {
+  flex-shrink: 0;
+}
+@media (max-width: 767px) {
+  .community-search :deep(.el-form-item) {
+    flex-direction: column;
+    width: 100%;
+  }
+  .community-search :deep(.el-form-item__label) {
+    justify-content: flex-start;
+    width: auto !important;
+    height: auto;
+    margin-bottom: 6px;
+  }
+  .community-search :deep(.el-form-item__content) {
+    width: 100%;
+    margin-left: 0 !important;
+  }
+  .community-search :deep(.el-form-item__content > *) {
+    max-width: 100%;
+  }
+  .community-search :deep(.filter-actions .el-form-item__content) {
+    width: 100%;
+  }
+}
