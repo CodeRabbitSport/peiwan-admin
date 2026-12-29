@@ -1,6 +1,7 @@
 import type { RouteRecordRaw } from 'vue-router'
 
-import { isRelogin } from '@/config/axios/service'
+import { isAuthExpiredError, isRelogin } from '@/config/axios/service'
+import { CACHE_KEY, deleteUserCache, useCache } from '@/hooks/web/useCache'
 import { useNProgress } from '@/hooks/web/useNProgress'
 import { usePageLoading } from '@/hooks/web/usePageLoading'
 import { useTitle } from '@/hooks/web/useTitle'
@@ -8,15 +9,22 @@ import { useDictStoreWithOut } from '@/store/modules/dict'
 import { usePermissionStoreWithOut } from '@/store/modules/permission'
 import { useTagsViewStoreWithOut } from '@/store/modules/tagsView'
 import { useUserStoreWithOut } from '@/store/modules/user'
-import { getAccessToken } from '@/utils/auth'
+import { getAccessToken, getTenantId, removeToken } from '@/utils/auth'
 
 import router from './router'
 
 const { start, done } = useNProgress()
 
 const { loadStart, loadDone } = usePageLoading()
+const { wsCache } = useCache()
 
 const dynamicRouteReloadKey = 'admin:dynamic-route-reloaded'
+
+function clearTenantVisitForTenantAccount() {
+  const account = wsCache.get(CACHE_KEY.USER)
+  const tenantId = account?.user?.tenantId ?? account?.tenantId ?? getTenantId()
+  if (Number(tenantId) !== 1) wsCache.delete(CACHE_KEY.VisitTenantId)
+}
 
 function parseURL(url: string | null | undefined): { basePath: string, paramsObject: { [key: string]: string } } {
   // 如果输入为 null 或 undefined，返回空字符串和空对象
@@ -77,8 +85,23 @@ router.beforeEach(async (to, from, next) => {
       }
       if (!userStore.getIsSetUser) {
         isRelogin.show = true
-        await userStore.setUserInfoAction()
-        isRelogin.show = false
+        try {
+          await userStore.setUserInfoAction()
+        }
+        catch (error) {
+          if (isAuthExpiredError(error)) {
+            removeToken()
+            deleteUserCache()
+            userStore.resetState()
+            next(`/login?redirect=${to.fullPath}`)
+            return
+          }
+          throw error
+        }
+        finally {
+          isRelogin.show = false
+        }
+        clearTenantVisitForTenantAccount()
         // 在同一标签页换账号时，移除上一账号的动态路由和固定首页。
         if (permissionStore.addRouters.length) {
           permissionStore.addRouters.forEach(route => router.removeRoute(route.name))

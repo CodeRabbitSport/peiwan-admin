@@ -190,7 +190,7 @@ describe('adminMenuOrganizer 双视角菜单收编与权限契约', () => {
     expect(legacyRanking?.visible).toBe(false)
   })
 
-  it('总站菜单展示 3 大总控域 6 个页面，隔离日常租户菜单', () => {
+  it('总站菜单展示 3 大总控域 5 个页面，隔离日常租户菜单', () => {
     const superAdminMenus = [...sampleTenantBackendMenus, ...sampleHqExtraMenus]
 
     const hqResult = organizeAdminRoutes(superAdminMenus, { perspective: 'hq' })
@@ -206,7 +206,7 @@ describe('adminMenuOrganizer 双视角菜单收编与权限契约', () => {
       visibleGroups.map(group => group.children?.filter(c => c.visible !== false).map(c => c.name)),
     ).toEqual([
       ['租户数据看板', '租户管理', '套餐与跨店结算'],
-      ['总站系统设置', '支付与第三方通道'],
+      ['总站系统设置'],
       ['运维监控与日志'],
     ])
   })

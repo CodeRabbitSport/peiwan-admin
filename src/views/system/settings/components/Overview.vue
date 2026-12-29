@@ -207,4 +207,20 @@ async function toggle(key: string, value: boolean) {
 .ov__low-btn {
   margin-left: auto;
 }
+@media (max-width: 768px) {
+  .ov__head {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .ov__search {
+    width: 100%;
+    margin-left: 0;
+  }
+  .ov__grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ov__low {
+    flex-wrap: wrap;
+  }
+}
 </style>

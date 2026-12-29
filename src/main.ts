@@ -9,7 +9,6 @@ import { setupI18n } from '@/plugins/vueI18n'
 
 // 引入状态管理
 import { setupStore } from '@/store'
-import { CACHE_KEY, useCache } from '@/hooks/web/useCache'
 
 // 全局组件
 import { setupGlobCom } from '@/components'
@@ -50,9 +49,6 @@ const setupAll = async () => {
   await setupI18n(app)
 
   setupStore(app)
-
-  // 旧版巡检会缓存访问租户，登录账号固定视角后不再代入其他租户。
-  useCache().wsCache.delete(CACHE_KEY.VisitTenantId)
 
   // 获取租户信息和网站配置
   const { useAppStoreWithOut } = await import('@/store/modules/app')

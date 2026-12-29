@@ -176,4 +176,29 @@ const others = computed(() => props.category.tabs.filter(t => t.id !== props.tab
     grid-template-columns: 1fr;
   }
 }
+@media (max-width: 768px) {
+  .cp__head {
+    flex-direction: column;
+    align-items: stretch;
+    padding: 16px 16px 0;
+  }
+  .cp__search {
+    width: 100%;
+  }
+  .cp__tabs {
+    gap: 20px;
+    padding: 0 16px;
+    overflow-x: auto;
+  }
+  .cp__tabs a {
+    flex-shrink: 0;
+    white-space: nowrap;
+  }
+  .cp__body {
+    padding: 8px 16px 16px;
+  }
+  .cp__fields {
+    min-width: 0;
+  }
+}
 </style>

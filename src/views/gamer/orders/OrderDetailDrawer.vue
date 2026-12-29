@@ -339,7 +339,7 @@ defineExpose({ open, refresh, close })
         </el-result>
         <template v-else-if="!loading">
           <template v-if="tab === 'overview' || tab === 'money'">
-            <div class="amount-strip">
+            <div class="amount-strip" :class="{ 'amount-strip--four': moneyTiles.length === 4 }">
               <div v-for="item in moneyTiles" :key="item.label">
                 <span>{{ item.label }}</span><strong>{{ orderMoney(item.value) }}</strong>
               </div>
@@ -914,6 +914,9 @@ defineExpose({ open, refresh, close })
   border-radius: 6px;
   margin-bottom: 20px;
 }
+.amount-strip--four {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
 .amount-strip > div {
   padding: 0 22px;
   border-left: 1px solid var(--el-border-color-lighter);
@@ -1296,6 +1299,13 @@ defineExpose({ open, refresh, close })
   }
 }
 @media (max-width: 700px) {
+  :global(.el-drawer.order-detail-drawer) {
+    top: 0;
+    right: 0;
+    width: 100vw !important;
+    max-width: 100vw !important;
+    height: 100%;
+  }
   .detail-heading {
     padding: 18px;
   }
@@ -1317,6 +1327,14 @@ defineExpose({ open, refresh, close })
   }
   .amount-strip > div {
     padding: 0 10px;
+  }
+  .amount-strip--four {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    row-gap: 16px;
+  }
+  .amount-strip--four > div:nth-child(odd) {
+    padding-left: 0;
+    border-left: 0;
   }
   .amount-strip strong {
     font-size: 20px;

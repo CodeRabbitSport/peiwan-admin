@@ -1113,7 +1113,7 @@ function initDiscountFields() {
         <el-form-item label="折扣配置" prop="discountConfigList">
           <div class="dynamic-form w-full">
             <div v-for="(item, index) in discountFields" :key="index" class="mb-2">
-              <div class="flex gap-x-2">
+              <div class="discount-row flex gap-x-2">
                 <div :span="2">
                   订单数量
                 </div>
@@ -1162,7 +1162,7 @@ function initDiscountFields() {
               </div>
             </div>
             <el-button
-              type="primary" :icon="ElIconPlus" size="small" class="mt-2 !w-[400px]"
+              type="primary" :icon="ElIconPlus" size="small" class="mt-2 !w-full sm:!w-[400px]"
               @click="addDiscountField"
             >
               添加折扣
@@ -1181,3 +1181,19 @@ function initDiscountFields() {
     </template>
   </Dialog>
 </template>
+
+<style scoped>
+@media (max-width: 768px) {
+  .discount-row {
+    display: grid;
+    grid-template-columns: max-content minmax(0, 1fr);
+    align-items: center;
+    gap: 8px;
+  }
+  .discount-row > div {
+    min-width: 0;
+    margin-right: 0;
+    margin-left: 0;
+  }
+}
+</style>

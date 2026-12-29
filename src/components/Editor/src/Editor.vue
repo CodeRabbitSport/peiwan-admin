@@ -8,7 +8,7 @@ import { ElMessage } from 'element-plus'
 
 import { getUploadUrl } from '@/components/UploadFile/src/useUpload'
 import { useLocaleStore } from '@/store/modules/locale'
-import { getRefreshToken, getTenantId } from '@/utils/auth'
+import { getAccessToken, getTenantId } from '@/utils/auth'
 import { isNumber } from '@/utils/is'
 import { propTypes } from '@/utils/propTypes'
 
@@ -66,6 +66,17 @@ function handleCreated(editor: IDomEditor) {
   editorRef.value = editor
 }
 
+// 上传时读取最新凭证，避免编辑器初始化后一直使用旧 token。
+const uploadHeaders = {
+  'Accept': '*',
+  get 'Authorization'() {
+    return `Bearer ${getAccessToken()}`
+  },
+  get 'tenant-id'() {
+    return getTenantId()
+  },
+}
+
 // 编辑器配置
 const editorConfig = computed((): IEditorConfig => {
   return Object.assign(
@@ -104,11 +115,7 @@ const editorConfig = computed((): IEditorConfig => {
           allowedFileTypes: ['image/*'],
 
           // 自定义增加 http  header
-          headers: {
-            'Accept': '*',
-            'Authorization': `Bearer ${getRefreshToken()}`, // 使用 getRefreshToken() 方法，而不使用 getAccessToken() 方法的原因：Editor 无法方便的刷新访问令牌
-            'tenant-id': getTenantId(),
-          },
+          headers: uploadHeaders,
 
           // 超时时间，默认为 10 秒
           timeout: 15 * 1000, // 15 秒
@@ -152,11 +159,7 @@ const editorConfig = computed((): IEditorConfig => {
           allowedFileTypes: ['video/*'],
 
           // 自定义增加 http  header
-          headers: {
-            'Accept': '*',
-            'Authorization': `Bearer ${getRefreshToken()}`, // 使用 getRefreshToken() 方法，而不使用 getAccessToken() 方法的原因：Editor 无法方便的刷新访问令牌
-            'tenant-id': getTenantId(),
-          },
+          headers: uploadHeaders,
 
           // 超时时间，默认为 30 秒
           timeout: 150 * 1000, // 15 秒

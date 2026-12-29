@@ -4,13 +4,9 @@ import { UserMomentApi } from '@/api/gamer/usermoment'
 import { dateFormatter } from '@/utils/formatTime'
 import { isEmpty } from '@/utils/is'
 
-import UserMomentBrowse from '../usermomentbrowse/index.vue'
-import UserMomentComment from '../usermomentcomment/index.vue'
-import UserMomentContent from '../usermomentcontent/index.vue'
-import UserMomentLike from '../usermomentlike/index.vue'
-import UserMomentRedPacket from '../usermomentredpacket/index.vue'
-import UserMomentVoice from '../usermomentvoice/index.vue'
-import UserMomentVote from '../usermomentvote/index.vue'
+import { momentImages, momentTitle } from '../community/useCommunityReferences'
+import UserInfoViewDialog from '../userinfo/UserInfoViewDialog.vue'
+import UserMomentDetailDrawer from './UserMomentDetailDrawer.vue'
 import UserMomentForm from './UserMomentForm.vue'
 
 /** 用户动态 列表 */
@@ -94,15 +90,11 @@ async function handleToggleMomentStatus(row: UserMoment, val: number) {
   catch { }
 }
 
-// 动态详情与互动明细右侧抽屉（收编 10 张动态子表）
-const momentDrawerVisible = shallowRef(false)
-const currentMoment = shallowRef<UserMoment | null>(null)
-const momentDrawerTab = shallowRef<'comment' | 'content' | 'voice' | 'vote' | 'redpacket' | 'like' | 'browse'>('comment')
+const momentDrawerRef = ref<InstanceType<typeof UserMomentDetailDrawer>>()
+const userDialogRef = ref<InstanceType<typeof UserInfoViewDialog>>()
 
 function openMomentDrawer(row: UserMoment) {
-  currentMoment.value = row
-  momentDrawerTab.value = 'comment'
-  momentDrawerVisible.value = true
+  momentDrawerRef.value?.open(row.id)
 }
 // const typeTitleMap: Record<SubViewKey, string> = {
 //   content: '动态内容',
@@ -136,19 +128,7 @@ const mediaPreview = reactive({
 })
 
 function normalizeImages(val: unknown): string[] {
-  if (!val) return []
-  if (Array.isArray(val)) return (val as any[]).map(String).filter(Boolean)
-  if (typeof val === 'string') {
-    const s = (val as string).trim()
-    if (!s) return []
-    try {
-      const parsed = JSON.parse(s)
-      if (Array.isArray(parsed)) return parsed.map(item => decodeURIComponent(item)).filter(Boolean)
-    }
-    catch {}
-    return s.split(',').map(v => v.trim()).filter(Boolean)
-  }
-  return []
+  return momentImages(val)
 }
 
 function openImagePreview(row: any) {
@@ -256,7 +236,7 @@ onMounted(() => {
       :inline="true"
       label-width="68px"
     >
-      <el-form-item label="用户ID" prop="userId">
+      <el-form-item label="发布用户" prop="userId">
         <UserSelectInput
           v-model="queryParams.userId"
           placeholder="请选择用户"
@@ -333,34 +313,8 @@ onMounted(() => {
     </el-form>
   </ContentWrap>
 
-  <!-- 动态详情与互动明细右侧抽屉 -->
-  <el-drawer
-    v-model="momentDrawerVisible"
-    :title="`动态详情与互动明细（#${currentMoment?.id ?? ''} · ${currentMoment?.nickname || `UID ${currentMoment?.userId ?? ''}`}）`"
-    size="80%"
-    destroy-on-close
-    append-to-body
-  >
-    <template v-if="currentMoment">
-      <el-tabs v-model="momentDrawerTab">
-        <el-tab-pane label="评论明细" name="comment" />
-        <el-tab-pane label="内容明细" name="content" />
-        <el-tab-pane label="点赞记录" name="like" />
-        <el-tab-pane label="浏览记录" name="browse" />
-        <el-tab-pane label="语音明细" name="voice" />
-        <el-tab-pane label="投票明细" name="vote" />
-        <el-tab-pane label="红包明细" name="redpacket" />
-      </el-tabs>
-
-      <UserMomentComment v-if="momentDrawerTab === 'comment'" :moment-id="currentMoment.id" />
-      <UserMomentContent v-else-if="momentDrawerTab === 'content'" :moment-id="currentMoment.id" />
-      <UserMomentLike v-else-if="momentDrawerTab === 'like'" :moment-id="currentMoment.id" />
-      <UserMomentBrowse v-else-if="momentDrawerTab === 'browse'" :moment-id="currentMoment.id" />
-      <UserMomentVoice v-else-if="momentDrawerTab === 'voice'" :moment-id="currentMoment.id" />
-      <UserMomentVote v-else-if="momentDrawerTab === 'vote'" :moment-id="currentMoment.id" />
-      <UserMomentRedPacket v-else-if="momentDrawerTab === 'redpacket'" :moment-id="currentMoment.id" />
-    </template>
-  </el-drawer>
+  <UserMomentDetailDrawer ref="momentDrawerRef" />
+  <UserInfoViewDialog ref="userDialogRef" />
 
   <!-- 媒体预览弹窗（图片/视频/音频） -->
   <el-dialog
@@ -397,13 +351,26 @@ onMounted(() => {
     >
       <el-table-column type="selection" width="55" />
       <el-table-column label="ID" align="center" prop="id" />
-      <el-table-column label="用户ID" align="center" prop="userId" />
-      <el-table-column label="用户昵称" align="center" prop="nickname" />
+      <el-table-column label="发布用户" min-width="150">
+        <template #default="{ row }">
+          <el-button v-if="row.userId" link type="primary" @click="userDialogRef?.open(row.userId)">
+            {{ row.nickname || `用户 #${row.userId}` }}
+          </el-button>
+          <span v-else>—</span>
+        </template>
+      </el-table-column>
+      <el-table-column label="动态内容" min-width="220">
+        <template #default="{ row }">
+          <el-button link type="primary" class="moment-title-link" @click="openMomentDrawer(row)">
+            {{ momentTitle(row, row.id) }}
+          </el-button>
+        </template>
+      </el-table-column>
       <el-table-column label="类型" align="center" prop="momentType" width="80px">
         <template #default="scope">
           <div class="flex flex-col gap-y-1">
             <el-tag
-              v-for="v, k in scope?.row?.momentType?.split(',')"
+              v-for="v, k in String(scope.row.momentType || '').split(',')"
               :key="k"
               :type="Number(v) === 1 ? 'success' : Number(v) === 2 ? 'danger' : Number(v) === 5 ? 'info' : 'warning'"
             >
@@ -507,7 +474,7 @@ onMounted(() => {
 
       <el-table-column label="最后刷新时间" align="center" prop="lastRefreshTime" :formatter="dateFormatter" width="180px" />
       <el-table-column
-        label="操作" align="center" class-name="col-actions" min-width="220px"
+        label="操作" align="center" class-name="col-actions" width="150px" fixed="right"
         :show-overflow-tooltip="false"
       >
         <template #default="scope">
@@ -527,46 +494,6 @@ onMounted(() => {
                 不通过
               </el-button>
             </el-button-group> -->
-
-            <!-- 内容明细下拉 -->
-            <!-- <el-dropdown trigger="hover" @command="(cmd) => onDetailCommand(cmd, scope.row)">
-              <el-button size="small" text class="!text-[#67C23A]">
-                内容明细
-                <Icon icon="ep:arrow-down" class="ml-[4px]" />
-              </el-button>
-              <template #dropdown>
-                <el-dropdown-menu>
-                  <el-dropdown-item
-                    v-if="scope.row.momentType.includes('1')"
-                    v-hasPermi="['gamer:user-moment-content:update']"
-                    command="content"
-                  >
-                    内容明细
-                  </el-dropdown-item>
-                  <el-dropdown-item
-                    v-if="scope.row.momentType.includes('2')"
-                    v-hasPermi="['gamer:user-moment-voice:update']"
-                    command="voice"
-                  >
-                    语音明细
-                  </el-dropdown-item>
-                  <el-dropdown-item
-                    v-if="scope.row.momentType.includes('3')"
-                    v-hasPermi="['gamer:user-moment-vote:update']"
-                    command="vote"
-                  >
-                    投票明细
-                  </el-dropdown-item>
-                  <el-dropdown-item
-                    v-if="scope.row.momentType.includes('4')"
-                    v-hasPermi="['gamer:user-moment-red-packet:update']"
-                    command="redpacket"
-                  >
-                    红包明细
-                  </el-dropdown-item>
-                </el-dropdown-menu>
-              </template>
-            </el-dropdown> -->
 
             <!-- <el-button
               v-hasPermi="['gamer:user-moment:update']" link size="small" type="primary"
@@ -617,5 +544,13 @@ onMounted(() => {
   gap: 4px 8px;
   /* 行间距4，列间距8 */
   justify-content: center;
+}
+.moment-title-link {
+  max-width: 100%;
+}
+.moment-title-link :deep(span) {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 </style>

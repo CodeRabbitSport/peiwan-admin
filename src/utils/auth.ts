@@ -6,6 +6,15 @@ const { wsCache } = useCache()
 
 const AccessTokenKey = 'ACCESS_TOKEN'
 const RefreshTokenKey = 'REFRESH_TOKEN'
+const AuthSessionKey = 'AUTH_SESSION_ID'
+
+function generateAuthSessionId() {
+  return `${Date.now()}-${Math.random().toString(36).slice(2, 10)}`
+}
+
+export const getAuthSessionId = (): string => {
+  return wsCache.get(AuthSessionKey) || ''
+}
 
 // 获取token
 export const getAccessToken = () => {
@@ -19,8 +28,11 @@ export const getRefreshToken = () => {
   return wsCache.get(RefreshTokenKey)
 }
 
-// 设置token
-export const setToken = (token: TokenType) => {
+// 设置token（普通登录会生成新的会话标识；令牌刷新传 preserveSession: true 保持原会话标识）
+export const setToken = (token: TokenType, options?: { preserveSession?: boolean }) => {
+  if (!options?.preserveSession) {
+    wsCache.set(AuthSessionKey, generateAuthSessionId())
+  }
   wsCache.set(RefreshTokenKey, token.refreshToken)
   wsCache.set(AccessTokenKey, token.accessToken)
 }
@@ -29,6 +41,7 @@ export const setToken = (token: TokenType) => {
 export const removeToken = () => {
   wsCache.delete(AccessTokenKey)
   wsCache.delete(RefreshTokenKey)
+  wsCache.delete(AuthSessionKey)
 }
 
 /** 格式化token（jwt格式） */

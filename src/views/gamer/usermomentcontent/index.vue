@@ -5,13 +5,17 @@ import download from '@/utils/download'
 import { dateFormatter } from '@/utils/formatTime'
 import { isEmpty } from '@/utils/is'
 
+import { momentImages, useCommunityReferences } from '../community/useCommunityReferences'
+import UserMomentDetailDrawer from '../usermoment/UserMomentDetailDrawer.vue'
 import UserMomentContentForm from './UserMomentContentForm.vue'
 
 /** 用户动态内容 列表 */
 defineOptions({ name: 'UserMomentContent' })
 
 // 接收来自父层弹窗传入的动态ID（可选）
-const props = defineProps<{ momentId?: number }>()
+const props = defineProps<{ momentId?: number, embedded?: boolean }>()
+const momentDrawerRef = ref<InstanceType<typeof UserMomentDetailDrawer>>()
+const { loadReferences, getMomentTitle } = useCommunityReferences()
 
 const message = useMessage() // 消息弹窗
 const { t } = useI18n() // 国际化
@@ -22,7 +26,7 @@ const total = ref(0) // 列表的总页数
 const queryParams = reactive({
   pageNo: 1,
   pageSize: 10,
-  momentId: undefined,
+  momentId: props.momentId,
   createTime: [],
 })
 const queryFormRef = ref() // 搜索的表单
@@ -32,7 +36,9 @@ const exportLoading = ref(false) // 导出的加载中
 async function getList() {
   loading.value = true
   try {
+    if (props.momentId) queryParams.momentId = props.momentId
     const data = await UserMomentContentApi.getUserMomentContentPage(queryParams)
+    if (!props.momentId) await loadReferences([], data.list.map((row: UserMomentContent) => row.momentId))
     list.value = data.list
     total.value = data.total
   }
@@ -50,6 +56,7 @@ function handleQuery() {
 /** 重置按钮操作 */
 function resetQuery() {
   queryFormRef.value.resetFields()
+  queryParams.momentId = props.momentId
   handleQuery()
 }
 
@@ -57,12 +64,9 @@ function resetQuery() {
 watch(
   () => props.momentId,
   (val) => {
-    if (val !== undefined && val !== null) {
-      queryParams.momentId = val as any
-      handleQuery()
-    }
+    queryParams.momentId = val
+    handleQuery()
   },
-  { immediate: true },
 )
 
 /** 添加/修改操作 */
@@ -131,12 +135,12 @@ onMounted(() => {
     <!-- 搜索工作栏 -->
     <el-form
       ref="queryFormRef"
-      class="-mb-[15px]"
+      class="community-search"
       :model="queryParams"
       :inline="true"
-      label-width="68px"
+      label-width="auto"
     >
-      <el-form-item label="动态ID" prop="momentId">
+      <el-form-item v-if="!props.momentId" label="动态ID" prop="momentId">
         <el-input
           v-model="queryParams.momentId"
           placeholder="请输入动态ID"
@@ -156,7 +160,7 @@ onMounted(() => {
           class="!w-[220px]"
         />
       </el-form-item>
-      <el-form-item>
+      <el-form-item class="filter-actions">
         <el-button @click="handleQuery">
           <Icon icon="ep:search" class="mr-[5px]" /> 搜索
         </el-button>
@@ -204,19 +208,26 @@ onMounted(() => {
       @selection-change="handleRowCheckboxChange"
     >
       <el-table-column type="selection" width="55" />
-      <el-table-column label="主键ID" align="center" prop="id" />
-      <el-table-column label="动态ID" align="center" prop="momentId" />
-      <el-table-column label="文字内容" align="center" prop="content" />
+      <el-table-column label="记录ID" align="center" prop="id" width="90" />
+      <el-table-column v-if="!props.momentId" label="动态" min-width="240">
+        <template #default="{ row }">
+          <el-button v-if="row.momentId" link type="primary" class="reference-link" @click="momentDrawerRef?.open(row.momentId)">
+            {{ getMomentTitle(row.momentId) }}
+          </el-button>
+          <span v-else>—</span>
+        </template>
+      </el-table-column>
+      <el-table-column label="文字内容" prop="content" min-width="240" />
       <el-table-column label="图片列表" align="center" prop="images">
         <template #default="scope">
-          <template v-if="scope.row.images && scope.row.images !== ''">
+          <template v-if="momentImages(scope.row.images).length">
             <el-image
-              :src="decodeURIComponent(JSON.parse(scope.row.images || '[]')?.[0])"
-              :preview-src-list="JSON.parse(scope.row.images || '[]').map(item => decodeURIComponent(item))" fit="cover"
+              :src="momentImages(scope.row.images)[0]"
+              :preview-src-list="momentImages(scope.row.images)" fit="cover"
               style="width: 60px; height: 60px; border-radius: 6px;" preview-teleported
             />
-            <p v-if="JSON.parse(scope.row.images || '[]').length > 1">
-              {{ JSON.parse(scope.row.images || '[]').length }}张
+            <p v-if="momentImages(scope.row.images).length > 1">
+              {{ momentImages(scope.row.images).length }}张
             </p>
           </template>
           <span v-else>-</span>
@@ -253,4 +264,7 @@ onMounted(() => {
 
   <!-- 表单弹窗：添加/修改 -->
   <UserMomentContentForm ref="formRef" @success="getList" />
+  <UserMomentDetailDrawer v-if="!props.embedded" ref="momentDrawerRef" />
 </template>
+
+<style scoped src="../community/community.css"></style>

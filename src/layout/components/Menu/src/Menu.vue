@@ -77,6 +77,7 @@ export default defineComponent({
       }
       else {
         push(index)
+        if (appStore.getMobile) appStore.setCollapse(true)
       }
     }
 

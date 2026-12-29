@@ -17,7 +17,7 @@ const props = defineProps({
 })
 
 const getBindValue = computed(() => {
-  const delArr: string[] = ['fullscreen', 'title', 'maxHeight', 'appendToBody']
+  const delArr: string[] = ['fullscreen', 'title', 'maxHeight']
   const attrs = useAttrs()
   const obj = { ...attrs, ...props }
   for (const key in obj) {
@@ -72,6 +72,7 @@ function closedHandler() {
 
 <template>
   <ElDialog
+    append-to-body
     v-bind="getBindValue"
     :close-on-click-modal="true"
     :fullscreen="isFullscreen"
@@ -151,6 +152,58 @@ function closedHandler() {
 
     &__headerbtn {
       top: 0;
+    }
+  }
+}
+
+@media screen and (max-width: 768px) {
+  .com-dialog.el-dialog {
+    display: flex;
+    flex-direction: column;
+    align-self: flex-start;
+    max-height: calc(100vh - 24px);
+    max-height: calc(100dvh - 24px);
+    margin: 12px auto !important;
+
+    &.is-fullscreen {
+      width: 100vw !important;
+      max-width: 100vw !important;
+      height: 100%;
+      max-height: 100%;
+      margin: 0 !important;
+    }
+
+    .el-dialog__header,
+    .el-dialog__footer {
+      flex-shrink: 0;
+    }
+
+    .el-dialog__body {
+      min-height: 0;
+      overflow: auto;
+    }
+
+    .el-form-item {
+      flex-direction: column;
+      align-items: stretch;
+    }
+
+    .el-form-item__label {
+      width: auto !important;
+      height: auto;
+      justify-content: flex-start;
+      padding: 0;
+      margin-bottom: 8px;
+      line-height: 22px;
+    }
+
+    .el-form-item__content {
+      min-width: 0;
+      margin-left: 0 !important;
+    }
+
+    .el-form-item__content > * {
+      max-width: 100%;
     }
   }
 }

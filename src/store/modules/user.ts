@@ -1,8 +1,10 @@
-import { store } from '@/store'
 import { defineStore } from 'pinia'
-import { getAccessToken, removeToken } from '@/utils/auth'
-import { CACHE_KEY, useCache, deleteUserCache } from '@/hooks/web/useCache'
+
 import { getInfo, loginOut } from '@/api/login'
+import { isAuthExpiredError } from '@/config/axios/service'
+import { CACHE_KEY, deleteUserCache, useCache } from '@/hooks/web/useCache'
+import { store } from '@/store'
+import { getAccessToken, removeToken } from '@/utils/auth'
 
 const { wsCache } = useCache()
 
@@ -57,10 +59,15 @@ export const useUserStore = defineStore('admin-user', {
       if (!userInfo) {
         userInfo = await getInfo()
       } else {
-        // 特殊：在有缓存的情况下，进行加载。但是即使加载失败，也不影响后续的操作，保证可以进入系统
+        // 特殊：在有缓存的情况下，进行加载。但是即使加载失败（非鉴权失效），也不影响后续的操作，保证可以进入系统
         try {
           userInfo = await getInfo()
-        } catch (error) {}
+        }
+        catch (error) {
+          if (isAuthExpiredError(error)) {
+            throw error
+          }
+        }
       }
       this.permissions = new Set(userInfo.permissions || []) // 兜底为 [] https://t.zsxq.com/xCJew
       this.roles = userInfo.roles

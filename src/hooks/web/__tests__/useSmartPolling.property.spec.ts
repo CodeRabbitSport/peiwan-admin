@@ -93,7 +93,9 @@ describe('useSmartPolling property-based invariants (peiwan-admin)', () => {
         now: () => clock,
         scheduler: sched,
         fetchDigest: async () => {
-          if (digestShouldFail) throw new Error('503')
+          if (digestShouldFail) {
+            throw Object.assign(new Error('Not Found'), { response: { status: 404 } })
+          }
           return currentDigest
         },
         task: async () => {
@@ -237,6 +239,57 @@ describe('useSmartPolling property-based invariants (peiwan-admin)', () => {
     await Promise.all([p1, p2, p3])
     expect(poller.getStats().inFlight).toBe(false)
     expect(poller.getStats().fullFetches).toBe(1)
+    poller.stop()
+  })
+
+  it('Property 6: transient/auth digest errors trigger backoff instead of falling back to full fetch', async () => {
+    const sched = new FakeScheduler()
+    let fullFetchCount = 0
+    const poller = createSmartPoller({
+      intervalMs: 10_000,
+      maxBackoffMs: 60_000,
+      pauseOnHidden: false,
+      scheduler: sched,
+      fetchDigest: async () => {
+        throw Object.assign(new Error('Network Error'), { response: { status: 503 } })
+      },
+      task: async () => {
+        fullFetchCount++
+      },
+    })
+
+    poller.start(false)
+    await poller.triggerNow(false)
+    expect(fullFetchCount).toBe(0)
+    expect(poller.getStats().consecutiveErrors).toBe(1)
+    expect(sched.delaysRecorded[sched.delaysRecorded.length - 1]).toBe(20_000)
+
+    await poller.triggerNow(false)
+    expect(fullFetchCount).toBe(0)
+    expect(poller.getStats().consecutiveErrors).toBe(2)
+    expect(sched.delaysRecorded[sched.delaysRecorded.length - 1]).toBe(40_000)
+    poller.stop()
+  })
+
+  it('Property 7: business code 404/405/501 (HTTP 200 wrapped) falls back to full fetch', async () => {
+    const sched = new FakeScheduler()
+    let fullFetchCount = 0
+    const poller = createSmartPoller({
+      intervalMs: 10_000,
+      pauseOnHidden: false,
+      scheduler: sched,
+      fetchDigest: async () => {
+        throw Object.assign(new Error('接口不存在'), { code: 404 })
+      },
+      task: async () => {
+        fullFetchCount++
+      },
+    })
+
+    poller.start(false)
+    await poller.triggerNow(false)
+    expect(fullFetchCount).toBe(1)
+    expect(poller.getStats().consecutiveErrors).toBe(0)
     poller.stop()
   })
 })

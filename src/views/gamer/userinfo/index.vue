@@ -7,7 +7,6 @@ import { checkPermi } from '@/utils/permission'
 import GamerExperienceRecord from '../experiencerecord/index.vue'
 import UserIncomeExpenseDetail from '../userincomeexpensedetail/index.vue'
 import UserMoment from '../usermoment/index.vue'
-import UserMomentBrowse from '../usermomentbrowse/index.vue'
 import UserMomentComment from '../usermomentcomment/index.vue'
 import UserMomentLike from '../usermomentlike/index.vue'
 import UserDepositBalanceUpdateForm from './UserDepositBalanceUpdateForm.vue'
@@ -156,10 +155,9 @@ async function handleToggleUserStatus(row: any) {
 const userViewDialogVisible = ref(false)
 const selectedUserId = ref<number | undefined>(undefined)
 const userViewTitle = ref('')
-const activeView = ref<'usermoment' | 'usermomentbrowse' | 'usermomentcomment' | 'usermomentlike' | 'userincome' | 'userexperience' | 'userstat' | ''>('')
+const activeView = ref<'usermoment' | 'usermomentcomment' | 'usermomentlike' | 'userincome' | 'userexperience' | 'userstat' | ''>('')
 const viewMap = {
   usermoment: UserMoment,
-  usermomentbrowse: UserMomentBrowse,
   usermomentcomment: UserMomentComment,
   usermomentlike: UserMomentLike,
   userincome: UserIncomeExpenseDetail,
@@ -169,7 +167,6 @@ const viewMap = {
 const activeComponent = computed(() => (activeView.value ? viewMap[activeView.value] : null))
 const titleMap: Record<string, string> = {
   usermoment: '用户动态管理',
-  usermomentbrowse: '用户浏览记录',
   usermomentcomment: '用户评论记录',
   usermomentlike: '用户点赞记录',
   userincome: '用户收入支出记录',

@@ -5,7 +5,6 @@ import { fenToYuan } from '@/utils'
 
 import UserIncomeExpenseDetail from '../userincomeexpensedetail/index.vue'
 import UserMoment from '../usermoment/index.vue'
-import UserMomentBrowse from '../usermomentbrowse/index.vue'
 import UserMomentComment from '../usermomentcomment/index.vue'
 import UserMomentLike from '../usermomentlike/index.vue'
 import UserBalanceUpdateForm from './UserBalanceUpdateForm.vue'
@@ -89,10 +88,9 @@ async function handleToggleUserStatus(row: any) {
 const userViewDialogVisible = ref(false)
 const selectedUserId = ref<number | undefined>(undefined)
 const userViewTitle = ref('')
-const activeView = ref<'usermoment' | 'usermomentbrowse' | 'usermomentcomment' | 'usermomentlike' | 'userincome' | 'userstat' | ''>('')
+const activeView = ref<'usermoment' | 'usermomentcomment' | 'usermomentlike' | 'userincome' | 'userstat' | ''>('')
 const viewMap = {
   usermoment: UserMoment,
-  usermomentbrowse: UserMomentBrowse,
   usermomentcomment: UserMomentComment,
   usermomentlike: UserMomentLike,
   userincome: UserIncomeExpenseDetail,
@@ -101,7 +99,6 @@ const viewMap = {
 const activeComponent = computed(() => (activeView.value ? viewMap[activeView.value] : null))
 const titleMap: Record<string, string> = {
   usermoment: '用户动态管理',
-  usermomentbrowse: '用户浏览记录',
   usermomentcomment: '用户评论记录',
   usermomentlike: '用户点赞记录',
   userincome: '用户收入支出记录',
@@ -137,6 +134,7 @@ defineExpose({ open })
     title="用户信息"
     width="90%"
     destroy-on-close
+    append-to-body
     :close-on-click-modal="false"
     @closed="handleClosed"
   >
@@ -275,9 +273,6 @@ defineExpose({ open })
                   </template>
                   <el-menu-item v-hasPermi="['gamer:user-info:update']" index="moment-m" @click="onUserMenuCommand('usermoment', scope.row)">
                     用户动态管理
-                  </el-menu-item>
-                  <el-menu-item v-hasPermi="['gamer:user-info:update']" index="moment-b" @click="onUserMenuCommand('usermomentbrowse', scope.row)">
-                    用户浏览记录
                   </el-menu-item>
                   <el-menu-item v-hasPermi="['gamer:user-info:update']" index="moment-c" @click="onUserMenuCommand('usermomentcomment', scope.row)">
                     用户评论记录

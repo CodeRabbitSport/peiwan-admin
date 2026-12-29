@@ -6,13 +6,16 @@ import qs from 'qs'
 
 import { config } from '@/config/axios/config'
 import { deleteUserCache } from '@/hooks/web/useCache'
+import { useEmitt } from '@/hooks/web/useEmitt'
 import { resetRouter } from '@/router'
 import {
   getAccessToken,
+  getAuthSessionId,
   getRefreshToken,
   getTenantId,
   getVisitTenantId,
   removeToken,
+  setTenantId,
   setToken,
 } from '@/utils/auth'
 import { ApiEncrypt } from '@/utils/encrypt'
@@ -27,11 +30,101 @@ const ignoreMsgs = [
   '无效的刷新令牌', // 刷新令牌被删除时，不用提示
   '刷新令牌已过期', // 使用刷新令牌，刷新获取新的访问令牌时，结果因为过期失败，此时需要忽略。否则，会导致继续 401，无法跳转到登出界面
 ]
+export const AUTH_EXPIRED_ERROR_CODE = 'AUTH_EXPIRED'
+export const AUTH_SESSION_CHANGED_ERROR_CODE = 'AUTH_SESSION_CHANGED'
+export const AUTH_EXPIRED_EVENT = 'auth-expired'
+
+interface AuthExpiredError extends Error {
+  code: typeof AUTH_EXPIRED_ERROR_CODE
+  isAuthExpired: true
+}
+
+interface AuthSessionChangedError extends Error {
+  code: typeof AUTH_SESSION_CHANGED_ERROR_CODE
+  isAuthSessionChanged: true
+}
+
+interface AuthSessionSnapshot {
+  sessionId: string
+  accessToken: string
+  refreshToken: string
+  tenantId: string
+  visitTenantId: string
+}
+
+interface RetryableRequestConfig extends InternalAxiosRequestConfig {
+  _retried401?: boolean
+  _sentAccessToken?: string
+  _sentSession?: AuthSessionSnapshot
+}
+
+interface QueuedRequest {
+  sentSession?: AuthSessionSnapshot
+  resolve: (token: string) => void
+  reject: (error: unknown) => void
+}
+
+function createAuthExpiredError(message: string): AuthExpiredError {
+  const err = new Error(message) as AuthExpiredError
+  err.code = AUTH_EXPIRED_ERROR_CODE
+  err.isAuthExpired = true
+  return err
+}
+
+function createAuthSessionChangedError(message: string): AuthSessionChangedError {
+  const err = new Error(message) as AuthSessionChangedError
+  err.code = AUTH_SESSION_CHANGED_ERROR_CODE
+  err.isAuthSessionChanged = true
+  return err
+}
+
+export function isAuthExpiredError(error: unknown): boolean {
+  if (!error || typeof error !== 'object') return false
+  const maybe = error as { code?: string, isAuthExpired?: boolean }
+  return maybe.isAuthExpired === true || maybe.code === AUTH_EXPIRED_ERROR_CODE
+}
+
+export function isAuthSessionChangedError(error: unknown): boolean {
+  if (!error || typeof error !== 'object') return false
+  const maybe = error as { code?: string, isAuthSessionChanged?: boolean }
+  return maybe.isAuthSessionChanged === true || maybe.code === AUTH_SESSION_CHANGED_ERROR_CODE
+}
+
+function readAuthSession(): AuthSessionSnapshot {
+  return {
+    sessionId: getAuthSessionId(),
+    accessToken: getAccessToken() || '',
+    refreshToken: getRefreshToken() || '',
+    tenantId: getTenantId() != null ? String(getTenantId()) : '',
+    visitTenantId: getVisitTenantId() != null ? String(getVisitTenantId()) : '',
+  }
+}
+
+function getSessionSignature(session: AuthSessionSnapshot): string {
+  return `${session.sessionId}|${session.tenantId}|${session.refreshToken}`
+}
+
+function isSameAuthIdentity(a: AuthSessionSnapshot | undefined, b: AuthSessionSnapshot): boolean {
+  if (!a) return true
+  if (a.sessionId !== b.sessionId) return false
+  // 允许从空 tenantId 兜底补全为当前域名租户；但已有租户变更或被清空视为身份变化
+  if (a.tenantId && a.tenantId !== b.tenantId) return false
+  return true
+}
+
+function isSameRequestContext(a: AuthSessionSnapshot | undefined, b: AuthSessionSnapshot): boolean {
+  if (!a) return true
+  return isSameAuthIdentity(a, b) && a.visitTenantId === b.visitTenantId
+}
+
 // 是否显示重新登录
 export const isRelogin = { show: false }
+// 已确认鉴权失效且重新登录弹窗处于打开状态时的会话签名，阻止弹窗期间重复刷新令牌
+let isReloginDialogOpen = false
+let expiredSessionSignature: string | null = null
 // Axios 无感知刷新令牌，参考 https://www.dashingdog.cn/article/11 与 https://segmentfault.com/a/1190000020210980 实现
 // 请求队列
-let requestList: any[] = []
+const requestList: QueuedRequest[] = []
 // 是否正在刷新中
 let isRefreshToken = false
 // 请求白名单，无须 token 的接口
@@ -58,8 +151,16 @@ service.interceptors.request.use(
         return (isToken = false)
       }
     })
-    if (getAccessToken() && !isToken) {
-      config.headers.Authorization = `Bearer ${getAccessToken()}` // 让每个请求携带自定义token
+    const accessToken = getAccessToken()
+    const retryConfig = config as RetryableRequestConfig
+    if (accessToken && !isToken) {
+      config.headers.Authorization = `Bearer ${accessToken}` // 让每个请求携带自定义token
+      retryConfig._sentAccessToken = accessToken
+      retryConfig._sentSession = readAuthSession()
+    }
+    else {
+      retryConfig._sentAccessToken = undefined
+      retryConfig._sentSession = undefined
     }
     // 设置租户
     if (tenantEnable && tenantEnable === 'true') {
@@ -167,52 +268,11 @@ service.interceptors.response.use(
       return Promise.reject(msg)
     }
     else if (code === 401) {
-      // 如果未认证，并且未进行刷新令牌，说明可能是访问令牌过期了
-      if (!isRefreshToken) {
-        isRefreshToken = true
-        // 1. 如果获取不到刷新令牌，则只能执行登出操作
-        if (!getRefreshToken()) {
-          return handleAuthorized()
-        }
-        // 2. 进行刷新访问令牌
-        try {
-          const refreshTokenRes = await refreshToken()
-          // 2.1 刷新成功，则回放队列的请求 + 当前请求
-          setToken((await refreshTokenRes).data.data)
-          config.headers!.Authorization = `Bearer ${getAccessToken()}`
-          requestList.forEach((cb: any) => {
-            cb()
-          })
-          requestList = []
-          return service(config)
-        }
-        catch (e) {
-          // 为什么需要 catch 异常呢？刷新失败时，请求因为 Promise.reject 触发异常。
-          // 2.2 刷新失败，只回放队列的请求
-          requestList.forEach((cb: any) => {
-            cb()
-          })
-          // 提示是否要登出。即不回放当前请求！不然会形成递归
-          return handleAuthorized()
-        }
-        finally {
-          requestList = []
-          isRefreshToken = false
-        }
-      }
-      else {
-        // 添加到队列，等待刷新获取到新的令牌
-        return new Promise((resolve) => {
-          requestList.push(() => {
-            config.headers!.Authorization = `Bearer ${getAccessToken()}` // 让每个请求携带自定义token 请根据实际情况自行修改
-            resolve(service(config))
-          })
-        })
-      }
+      return handleUnauthorizedResponse(config as RetryableRequestConfig)
     }
     else if (code === 500) {
       ElMessage.error(t('sys.api.errMsg500'))
-      return Promise.reject(new Error(msg))
+      return Promise.reject(Object.assign(new Error(msg), { code: 500 }))
     }
     else if (code === 901) {
       ElMessage.error({
@@ -238,13 +298,16 @@ service.interceptors.response.use(
       else {
         ElNotification.error({ title: msg })
       }
-      return Promise.reject('error')
+      return Promise.reject(Object.assign(new Error(msg || 'error'), { code }))
     }
     else {
       return data
     }
   },
   (error: AxiosError) => {
+    if (error.response?.status === 401 && error.config) {
+      return handleUnauthorizedResponse(error.config as RetryableRequestConfig)
+    }
     console.log(`err${error}`) // for debug
     let { message } = error
     const { t } = useI18n()
@@ -262,18 +325,231 @@ service.interceptors.response.use(
   },
 )
 
-async function refreshToken() {
-  axios.defaults.headers.common['tenant-id'] = getTenantId()
-  return await axios.post(`${base_url}/system/auth/refresh-token?refreshToken=${getRefreshToken()}`)
+function isSessionMarkedExpired(session: AuthSessionSnapshot): boolean {
+  if (!isRelogin.show) {
+    isReloginDialogOpen = false
+    expiredSessionSignature = null
+    return false
+  }
+  return isReloginDialogOpen
+    && expiredSessionSignature !== null
+    && expiredSessionSignature === getSessionSignature(session)
+}
+
+function retryWithToken(config: RetryableRequestConfig, token: string) {
+  config._retried401 = true
+  config._sentAccessToken = token
+  config._sentSession = readAuthSession()
+  if (config.headers) {
+    config.headers.Authorization = `Bearer ${token}`
+  }
+  return service(config)
+}
+
+async function runWithCrossTabRefreshLock<T>(fn: () => Promise<T>): Promise<T> {
+  if (typeof navigator !== 'undefined' && navigator.locks?.request) {
+    return await navigator.locks.request('peiwan_admin_refresh_token_lock', async () => await fn())
+  }
+  return await fn()
+}
+
+async function resolveTenantId() {
+  const cachedTenantId = getTenantId()
+  if (cachedTenantId || tenantEnable !== 'true') {
+    return cachedTenantId
+  }
+  // 使用独立 axios 实例绕过 401 刷新拦截器，避免租户查询返回 401 时与刷新队列互相死锁
+  const res = await axios.get(`${base_url}/system/tenant/get-by-website`, {
+    params: { website: window.location.hostname },
+    timeout: request_timeout,
+  })
+  const tenantId = res?.data?.data?.id
+  if (tenantId) {
+    setTenantId(tenantId)
+    return tenantId
+  }
+  return undefined
+}
+
+function isRefreshHttpAuthFailure(error: unknown): boolean {
+  if (!error || typeof error !== 'object') return false
+  const status = (error as { response?: { status?: number } }).response?.status
+  return status === 400 || status === 401 || status === 403
+}
+
+async function handleUnauthorizedResponse(retryConfig: RetryableRequestConfig) {
+  const sentSession = retryConfig._sentSession
+  const sentToken = retryConfig._sentAccessToken
+  const currentSession = readAuthSession()
+
+  // 其他标签页已退出登录
+  if (sentToken && !currentSession.accessToken && !currentSession.refreshToken) {
+    return handleAuthorized()
+  }
+
+  // 其他标签页已切换账号或切换访问租户，严禁用新上下文重发旧请求，也不要踢出当前有效会话
+  if (sentSession && !isSameRequestContext(sentSession, currentSession)) {
+    return Promise.reject(createAuthSessionChangedError('登录会话或访问租户已变更，已取消重试'))
+  }
+
+  // 重新登录弹窗已打开且当前会话仍为已失效会话，直接拒绝，避免弹窗期间反复调用刷新接口
+  if (isSessionMarkedExpired(currentSession)) {
+    const { t } = useI18n()
+    return Promise.reject(createAuthExpiredError(t('sys.api.timeoutMessage')))
+  }
+
+  // 已使用刷新后的令牌重试过但仍 401，直接走重新登录，避免递归
+  if (retryConfig._retried401) {
+    return handleAuthorized()
+  }
+
+  // 当前请求在旧令牌下发出，期间同一会话且同一访问租户已完成刷新，直接用新令牌重试
+  if (sentToken && currentSession.accessToken && currentSession.accessToken !== sentToken) {
+    return retryWithToken(retryConfig, currentSession.accessToken)
+  }
+
+  // 如果当前标签页正在刷新令牌，将请求挂起等待刷新结果
+  if (isRefreshToken) {
+    return new Promise((resolve, reject) => {
+      requestList.push({
+        sentSession,
+        resolve: (token: string) => {
+          const latestSession = readAuthSession()
+          if (sentSession && !isSameRequestContext(sentSession, latestSession)) {
+            reject(createAuthSessionChangedError('登录会话或访问租户已变更，已取消重试'))
+            return
+          }
+          resolve(retryWithToken(retryConfig, token))
+        },
+        reject,
+      })
+    })
+  }
+
+  isRefreshToken = true
+  try {
+    const newToken = await runWithCrossTabRefreshLock(async () => {
+      // 拿到跨标签页锁后再核对一次，防止其他标签页已退出、切换账号或刚刚刷新完成
+      const lockedSession = readAuthSession()
+      if (sentToken && !lockedSession.accessToken && !lockedSession.refreshToken) {
+        throw createAuthExpiredError('当前会话已退出')
+      }
+      if (sentSession && !isSameAuthIdentity(sentSession, lockedSession)) {
+        throw createAuthSessionChangedError('登录账号已变更，已取消刷新')
+      }
+      if (isSessionMarkedExpired(lockedSession)) {
+        throw createAuthExpiredError('当前会话已失效')
+      }
+      if (sentToken && lockedSession.accessToken && lockedSession.accessToken !== sentToken) {
+        return lockedSession.accessToken
+      }
+      const currentRefreshToken = lockedSession.refreshToken
+      if (!currentRefreshToken) {
+        throw createAuthExpiredError('缺少刷新令牌')
+      }
+
+      let refreshTokenRes: AxiosResponse<any>
+      try {
+        refreshTokenRes = await refreshToken(currentRefreshToken)
+      }
+      catch (err) {
+        // 仅 400/401/403 视为刷新令牌鉴权失效；超时、断网、429、5xx 属于瞬时异常，保留登录态
+        if (isRefreshHttpAuthFailure(err)) {
+          const msg = (err as { response?: { data?: { msg?: string } } }).response?.data?.msg
+          throw createAuthExpiredError(msg || '刷新令牌已失效')
+        }
+        throw err
+      }
+
+      const payload = refreshTokenRes?.data
+      const isOk = Boolean(payload && (payload.code === 0 || payload.code === 200) && payload.data?.accessToken)
+      if (!isOk) {
+        const bizCode = Number(payload?.code)
+        // 429 或 5xx 业务码按瞬时异常保留登录态
+        if (bizCode === 429 || bizCode >= 500) {
+          throw Object.assign(new Error(payload?.msg || '刷新令牌服务暂不可用'), { code: bizCode })
+        }
+        throw createAuthExpiredError(payload?.msg || '刷新令牌已失效')
+      }
+
+      // 写回前再次确认原会话未被退出或切换，防止迟到的刷新结果复活已删除/旧账号令牌
+      const afterSession = readAuthSession()
+      const stillOriginalSession = Boolean(
+        afterSession.refreshToken
+        && afterSession.refreshToken === currentRefreshToken
+        && isSameAuthIdentity(sentSession, afterSession),
+      )
+      if (!stillOriginalSession) {
+        throw createAuthSessionChangedError('登录会话已变更，放弃写回旧令牌')
+      }
+
+      setToken(payload.data, { preserveSession: true })
+      isReloginDialogOpen = false
+      expiredSessionSignature = null
+      return payload.data.accessToken as string
+    })
+
+    const queued = requestList.splice(0, requestList.length)
+    queued.forEach(item => item.resolve(newToken))
+
+    const latestSession = readAuthSession()
+    if (sentSession && !isSameRequestContext(sentSession, latestSession)) {
+      return Promise.reject(createAuthSessionChangedError('登录会话或访问租户已变更，已取消重试'))
+    }
+    return retryWithToken(retryConfig, newToken)
+  }
+  catch (e) {
+    // 刷新失败时直接 reject 队列中的所有请求，严禁用过期令牌回放引发 401 风暴
+    const queued = requestList.splice(0, requestList.length)
+    if (isAuthExpiredError(e)) {
+      queued.forEach(item => item.reject(e))
+      return handleAuthorized()
+    }
+    if (isAuthSessionChangedError(e)) {
+      const latestSession = readAuthSession()
+      queued.forEach(item => item.reject(e))
+      if (!latestSession.accessToken && !latestSession.refreshToken) {
+        return handleAuthorized()
+      }
+      return Promise.reject(e)
+    }
+    // 瞬时异常（超时 / 断网 / 429 / 5xx / 租户查询暂时失败）：保留登录态，不踢用户下线
+    queued.forEach(item => item.reject(e))
+    return Promise.reject(e)
+  }
+  finally {
+    isRefreshToken = false
+  }
+}
+
+async function refreshToken(currentRefreshToken: string) {
+  const tenantId = await resolveTenantId()
+  if (!tenantId && tenantEnable === 'true') {
+    throw new Error('租户标识缺失，暂缓刷新令牌')
+  }
+  const headers: Record<string, string> = {}
+  if (tenantId) {
+    headers['tenant-id'] = String(tenantId)
+  }
+  return await axios.post(
+    `${base_url}/system/auth/refresh-token?refreshToken=${encodeURIComponent(currentRefreshToken)}`,
+    null,
+    { headers, timeout: request_timeout },
+  )
 }
 function handleAuthorized() {
   const { t } = useI18n()
+  const { emitter } = useEmitt()
+  emitter.emit(AUTH_EXPIRED_EVENT)
+  const expiredError = createAuthExpiredError(t('sys.api.timeoutMessage'))
   if (!isRelogin.show) {
     // 如果已经到登录页面则不进行弹窗提示
     if (window.location.href.includes('login')) {
-      return
+      return Promise.reject(expiredError)
     }
     isRelogin.show = true
+    isReloginDialogOpen = true
+    expiredSessionSignature = getSessionSignature(readAuthSession())
     ElMessageBox.confirm(t('sys.api.timeoutMessage'), t('common.confirmTitle'), {
       showCancelButton: false,
       closeOnClickModal: false,
@@ -286,10 +562,12 @@ function handleAuthorized() {
       deleteUserCache() // 删除用户缓存
       removeToken()
       isRelogin.show = false
+      isReloginDialogOpen = false
+      expiredSessionSignature = null
       // 干掉token后再走一次路由让它过router.beforeEach的校验
       window.location.href = window.location.href
     })
   }
-  return Promise.reject(t('sys.api.timeoutMessage'))
+  return Promise.reject(expiredError)
 }
 export { service }

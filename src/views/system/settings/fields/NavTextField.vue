@@ -36,8 +36,8 @@ async function save() {
     <div class="setting-field__label">
       <strong>{{ field.label }}</strong><small>{{ field.desc }}</small>
     </div>
-    <div class="setting-field__control">
-      <el-input v-for="i in ITEMS" :key="i.key" v-model="draft[i.key]" maxlength="8" class="w-[110px]!" :placeholder="i.fallback">
+    <div class="setting-field__control nav-text-control">
+      <el-input v-for="i in ITEMS" :key="i.key" v-model="draft[i.key]" maxlength="8" class="w-[180px]!" :placeholder="i.fallback">
         <template #prepend>
           {{ i.label }}
         </template>
@@ -53,3 +53,19 @@ async function save() {
     </div>
   </div>
 </template>
+
+<style scoped>
+@media (max-width: 768px) {
+  .nav-text-control {
+    width: 100%;
+  }
+  .nav-text-control :deep(.el-input) {
+    width: 100% !important;
+  }
+  .nav-text-control :deep(.el-input-group__prepend) {
+    box-sizing: border-box;
+    width: 84px;
+    padding: 0 12px;
+  }
+}
+</style>

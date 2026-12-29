@@ -4,10 +4,13 @@ import { AccOrderApi } from '@/api/gamer/accorder'
 import { LevelApplyApi } from '@/api/gamer/levelapply'
 import { ServiceOrderApi } from '@/api/gamer/serviceorder'
 import routerSearch from '@/components/RouterSearch/index.vue'
+import { AUTH_EXPIRED_EVENT } from '@/config/axios/service'
 import { useDesign } from '@/hooks/web/useDesign'
 // import { isDark } from '@/utils/is'
 import { useEmitt } from '@/hooks/web/useEmitt'
+import { useSmartPolling } from '@/hooks/web/useSmartPolling'
 import { useAppStore } from '@/store/modules/app'
+import { getAccessToken } from '@/utils/auth'
 
 defineOptions({ name: 'APP' })
 
@@ -33,7 +36,6 @@ const highestOrderId = ref<number | null>(null) // 记录已处理的最大订�
 const highestAccOrderId = ref<number | null>(null) // 记录已处理的陪玩订单 ID
 const firstLevelApplyId = ref<number | null>(null) // 存储第一条打手申请的 id
 const firstCompanionApplyId = ref<number | null>(null) // 存储第一条陪玩申请的 id
-const pollOrderInterval = ref<ReturnType<typeof setInterval> | null>(null) // 轮询定时器
 const audio = ref<HTMLAudioElement | null>(null) // 音频对象
 const orderSoundEnabled = ref(false) // 铃声开关状态
 
@@ -51,6 +53,30 @@ useEmitt({
   },
 })
 
+// 鉴权失效时立即停止后台轮询，避免弹窗等待期间继续发送 401 请求
+useEmitt({
+  name: AUTH_EXPIRED_EVENT,
+  callback: () => {
+    orderSoundEnabled.value = false
+    stopPollOrder()
+  },
+})
+
+const orderReminderPoller = useSmartPolling({
+  intervalMs: 10000,
+  maxBackoffMs: 60000,
+  // 客服常切到微信或其他标签页接单，语音提醒保持后台运行，仍保留单飞防重与错误退避
+  pauseOnHidden: false,
+  shouldRun: () => orderSoundEnabled.value && Boolean(getAccessToken()),
+  task: async () => {
+    const results = await Promise.allSettled([pollOrder(), pollApply()])
+    const rejected = results.find(item => item.status === 'rejected')
+    if (rejected && rejected.status === 'rejected') {
+      throw rejected.reason
+    }
+  },
+})
+
 watch(orderSoundEnabled, (enabled) => {
   if (enabled) {
     enableOrderSound()
@@ -61,9 +87,11 @@ watch(orderSoundEnabled, (enabled) => {
 })
 
 async function enableOrderSound() {
+  if (!getAccessToken()) return
   await Promise.all([initLatestOrderIds(), initFirstApplyIds()])
-  if (!orderSoundEnabled.value) return
-  startPollOrder()
+  if (!orderSoundEnabled.value || !getAccessToken()) return
+  // 初始化已拉取最新游标，避免紧接着重复再发一轮 4 个分页请求
+  orderReminderPoller.start(false)
 }
 
 // 初始化最新订单 ID 游标（只统计已支付订单）
@@ -110,83 +138,59 @@ function speakNotification(text: string) {
 
 // 轮询订单（只统计已支付订单，未支付、已退款都不提醒）
 async function pollOrder() {
-  try {
-    const [serviceOrderData, accOrderData] = await Promise.all([
-      ServiceOrderApi.getServiceOrderPage({ pageNo: 1, pageSize: 1, payStatus: 1 }),
-      AccOrderApi.getAccOrderPage({ pageNo: 1, pageSize: 1, payStatus: 1 }),
-    ])
-    const currentLatestOrderId = serviceOrderData.list?.[0]?.id
-    const currentLatestAccOrderId = accOrderData.list?.[0]?.id
-    let hasNewOrder = false
+  const [serviceOrderData, accOrderData] = await Promise.all([
+    ServiceOrderApi.getServiceOrderPage({ pageNo: 1, pageSize: 1, payStatus: 1 }),
+    AccOrderApi.getAccOrderPage({ pageNo: 1, pageSize: 1, payStatus: 1 }),
+  ])
+  const currentLatestOrderId = serviceOrderData.list?.[0]?.id
+  const currentLatestAccOrderId = accOrderData.list?.[0]?.id
+  let hasNewOrder = false
 
-    // 新支付会产生更大的订单 ID；退款、未支付不参与比较，不会再次触发提醒。
-    if (typeof currentLatestOrderId === 'number') {
-      if (highestOrderId.value !== null && currentLatestOrderId > highestOrderId.value)
-        hasNewOrder = true
-      highestOrderId.value = Math.max(highestOrderId.value ?? 0, currentLatestOrderId)
-    }
-    if (typeof currentLatestAccOrderId === 'number') {
-      if (highestAccOrderId.value !== null && currentLatestAccOrderId > highestAccOrderId.value)
-        hasNewOrder = true
-      highestAccOrderId.value = Math.max(highestAccOrderId.value ?? 0, currentLatestAccOrderId)
-    }
-
-    if (hasNewOrder && audio.value) {
-      audio.value.play().catch(() => {
-        // 播放失败，忽略（可能是用户未交互）
-      })
-    }
+  // 新支付会产生更大的订单 ID；退款、未支付不参与比较，不会再次触发提醒。
+  if (typeof currentLatestOrderId === 'number') {
+    if (highestOrderId.value !== null && currentLatestOrderId > highestOrderId.value)
+      hasNewOrder = true
+    highestOrderId.value = Math.max(highestOrderId.value ?? 0, currentLatestOrderId)
   }
-  catch {
-    // 轮询失败，忽略
+  if (typeof currentLatestAccOrderId === 'number') {
+    if (highestAccOrderId.value !== null && currentLatestAccOrderId > highestAccOrderId.value)
+      hasNewOrder = true
+    highestAccOrderId.value = Math.max(highestAccOrderId.value ?? 0, currentLatestAccOrderId)
+  }
+
+  if (hasNewOrder && audio.value) {
+    audio.value.play().catch(() => {
+      // 播放失败，忽略（可能是用户未交互）
+    })
   }
 }
 
 // 轮询打手、陪玩申请
 async function pollApply() {
-  try {
-    const [levelApplyData, companionApplyData] = await Promise.all([
-      LevelApplyApi.getLevelApplyPage({ pageNo: 1, pageSize: 1, levelType: 2 }),
-      LevelApplyApi.getLevelApplyPage({ pageNo: 1, pageSize: 1, levelType: 1 }),
-    ])
+  const [levelApplyData, companionApplyData] = await Promise.all([
+    LevelApplyApi.getLevelApplyPage({ pageNo: 1, pageSize: 1, levelType: 2 }),
+    LevelApplyApi.getLevelApplyPage({ pageNo: 1, pageSize: 1, levelType: 1 }),
+  ])
 
-    if (levelApplyData.list && levelApplyData.list.length > 0) {
-      const currentFirstLevelApplyId = levelApplyData.list[0].id
-      if (currentFirstLevelApplyId > (firstLevelApplyId.value ?? 0)) {
-        speakNotification('您有新的打手申请，请及时处理')
-      }
-      firstLevelApplyId.value = currentFirstLevelApplyId
+  if (levelApplyData.list && levelApplyData.list.length > 0) {
+    const currentFirstLevelApplyId = levelApplyData.list[0].id
+    if (currentFirstLevelApplyId > (firstLevelApplyId.value ?? 0)) {
+      speakNotification('您有新的打手申请，请及时处理')
     }
+    firstLevelApplyId.value = currentFirstLevelApplyId
+  }
 
-    if (companionApplyData.list && companionApplyData.list.length > 0) {
-      const currentFirstCompanionApplyId = companionApplyData.list[0].id
-      if (currentFirstCompanionApplyId > (firstCompanionApplyId.value ?? 0)) {
-        speakNotification('您有新的陪玩申请，请及时处理')
-      }
-      firstCompanionApplyId.value = currentFirstCompanionApplyId
+  if (companionApplyData.list && companionApplyData.list.length > 0) {
+    const currentFirstCompanionApplyId = companionApplyData.list[0].id
+    if (currentFirstCompanionApplyId > (firstCompanionApplyId.value ?? 0)) {
+      speakNotification('您有新的陪玩申请，请及时处理')
     }
+    firstCompanionApplyId.value = currentFirstCompanionApplyId
   }
-  catch {
-    // 轮询失败，忽略
-  }
-}
-
-// 开始轮询
-function startPollOrder() {
-  stopPollOrder()
-  pollOrderInterval.value = setInterval(() => {
-    pollOrder()
-    pollApply()
-  }, 10000)
-  pollOrder()
-  pollApply()
 }
 
 function stopPollOrder() {
-  if (pollOrderInterval.value) {
-    clearInterval(pollOrderInterval.value)
-    pollOrderInterval.value = null
-  }
+  orderReminderPoller.stop()
   if ('speechSynthesis' in window) {
     window.speechSynthesis.cancel()
   }

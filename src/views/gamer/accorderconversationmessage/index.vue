@@ -4,6 +4,8 @@ import { AccOrderConversationMessageApi } from '@/api/gamer/accorderconversation
 import ChatMessageList from '@/components/ChatMessageList.vue'
 import { dateFormatter } from '@/utils/formatTime'
 
+import AccOrderConversationMessageForm from './AccOrderConversationMessageForm.vue'
+
 /** 陪玩订单会话消息 列表 */
 defineOptions({ name: 'AccOrderConversationMessage' })
 
@@ -24,6 +26,7 @@ const queryParams = reactive({
   messageType: undefined,
   createTime: [],
 })
+const queryFormRef = ref()
 
 /** 查询列表 */
 async function getList() {
@@ -31,12 +34,21 @@ async function getList() {
   try {
     const data = await AccOrderConversationMessageApi.getAccOrderConversationMessagePage(queryParams)
     list.value = data.list
-    console.log()
     total.value = data.total
   }
   finally {
     loading.value = false
   }
+}
+
+function handleQuery() {
+  queryParams.pageNo = 1
+  getList()
+}
+
+function resetQuery() {
+  queryFormRef.value.resetFields()
+  handleQuery()
 }
 
 /** 添加/修改操作 */
@@ -71,7 +83,7 @@ watch(
     if (val) {
       // @ts-expect-error assign number
       queryParams.conversationId = val
-      getList()
+      handleQuery()
     }
   },
   { immediate: true },
@@ -119,100 +131,74 @@ function messageTypeTag(type?: number) {
 </script>
 
 <template>
-  <ContentWrap>
-    <!-- 搜索工作栏 -->
-    <!-- <el-form
-      ref="queryFormRef"
-      class="-mb-[15px]"
-      :model="queryParams"
-      :inline="true"
-      label-width="68px"
-    >
-      <el-form-item label="订单ID" prop="orderId">
-        <el-input
-          v-model="queryParams.orderId"
-          placeholder="请输入订单ID"
-          clearable
-          class="!w-[240px]"
-          @keyup.enter="handleQuery"
-        />
-      </el-form-item>
-      <el-form-item label="会话ID" prop="conversationId">
-        <el-input
-          v-model="queryParams.conversationId"
-          placeholder="请输入会话ID"
-          clearable
-          class="!w-[240px]"
-          @keyup.enter="handleQuery"
-        />
-      </el-form-item>
-      <el-form-item label="发送人类型" prop="senderType">
-        <el-select
-          v-model="queryParams.senderType"
-          placeholder="请选择发送人类型"
-          clearable
-          class="!w-[240px]"
-        >
-          <el-option label="请选择字典生成" value="" />
-        </el-select>
-      </el-form-item>
-      <el-form-item label="消息类型" prop="messageType">
-        <el-select
-          v-model="queryParams.messageType"
-          placeholder="请选择消息类型"
-          clearable
-          class="!w-[240px]"
-        >
-          <el-option label="请选择字典生成" value="" />
-        </el-select>
-      </el-form-item>
-      <el-form-item label="创建时间" prop="createTime">
-        <el-date-picker
-          v-model="queryParams.createTime"
-          value-format="YYYY-MM-DD HH:mm:ss"
-          type="daterange"
-          start-placeholder="开始日期"
-          end-placeholder="结束日期"
-          :default-time="[new Date('1 00:00:00'), new Date('1 23:59:59')]"
-          class="!w-[220px]"
-        />
-      </el-form-item>
-      <el-form-item>
-        <el-button @click="handleQuery">
-          <Icon icon="ep:search" class="mr-[5px]" /> 搜索
-        </el-button>
-        <el-button @click="resetQuery">
-          <Icon icon="ep:refresh" class="mr-[5px]" /> 重置
-        </el-button>
-        <el-button
-          v-hasPermi="['gamer:order-conversation-message:create']"
-          type="primary"
-          plain
-          @click="openForm('create')"
-        >
-          <Icon icon="ep:plus" class="mr-[5px]" /> 新增
-        </el-button>
-        <el-button
-          v-hasPermi="['gamer:order-conversation-message:export']"
-          type="success"
-          plain
-          :loading="exportLoading"
-          @click="handleExport"
-        >
-          <Icon icon="ep:download" class="mr-[5px]" /> 导出
-        </el-button>
-        <el-button
-          v-hasPermi="['gamer:order-conversation-message:delete']"
-          type="danger"
-          plain
-          :disabled="isEmpty(checkedIds)"
-          @click="handleDeleteBatch"
-        >
-          <Icon icon="ep:delete" class="mr-[5px]" /> 批量删除
-        </el-button>
-      </el-form-item>
-    </el-form>
-  </ContentWrap> -->
+  <div>
+    <ContentWrap v-if="!props.embed">
+      <el-form
+        ref="queryFormRef"
+        class="-mb-[15px]"
+        :model="queryParams"
+        :inline="true"
+        label-width="68px"
+      >
+        <el-form-item label="订单ID" prop="orderId">
+          <el-input
+            v-model="queryParams.orderId"
+            placeholder="请输入订单ID"
+            clearable
+            class="!w-[240px]"
+            @keyup.enter="handleQuery"
+          />
+        </el-form-item>
+        <el-form-item label="会话ID" prop="conversationId">
+          <el-input
+            v-model="queryParams.conversationId"
+            placeholder="请输入会话ID"
+            clearable
+            class="!w-[240px]"
+            @keyup.enter="handleQuery"
+          />
+        </el-form-item>
+        <el-form-item label="发送人类型" prop="senderType">
+          <el-select
+            v-model="queryParams.senderType"
+            placeholder="请选择发送人类型"
+            clearable
+            class="!w-[240px]"
+          >
+            <el-option v-for="type in [1, 2, 3, 4]" :key="type" :label="orderSenderTypeLabel(type)" :value="type" />
+          </el-select>
+        </el-form-item>
+        <el-form-item label="消息类型" prop="messageType">
+          <el-select
+            v-model="queryParams.messageType"
+            placeholder="请选择消息类型"
+            clearable
+            class="!w-[240px]"
+          >
+            <el-option v-for="type in [1, 2, 3, 4, 5, 6]" :key="type" :label="messageTypeLabel(type)" :value="type" />
+          </el-select>
+        </el-form-item>
+        <el-form-item label="创建时间" prop="createTime">
+          <el-date-picker
+            v-model="queryParams.createTime"
+            value-format="YYYY-MM-DD HH:mm:ss"
+            type="daterange"
+            start-placeholder="开始日期"
+            end-placeholder="结束日期"
+            :default-time="[new Date('1 00:00:00'), new Date('1 23:59:59')]"
+            class="!w-[220px]"
+          />
+        </el-form-item>
+        <el-form-item>
+          <el-button @click="handleQuery">
+            <Icon icon="ep:search" class="mr-[5px]" /> 搜索
+          </el-button>
+          <el-button @click="resetQuery">
+            <Icon icon="ep:refresh" class="mr-[5px]" /> 重置
+          </el-button>
+        </el-form-item>
+      </el-form>
+    </ContentWrap>
 
     <!-- 列表：非嵌入模式使用表格；嵌入对话框使用聊天样式 -->
     <ContentWrap v-if="!props.embed">
@@ -266,7 +252,7 @@ function messageTypeTag(type?: number) {
         <el-table-column v-if="!props.embed" label="操作" align="center" min-width="120px">
           <template #default="scope">
             <el-button
-              v-hasPermi="['gamer:order-conversation-message:update']"
+              v-hasPermi="['gamer:acc-order-conversation-message:update']"
               link
               type="primary"
               @click="openForm('update', scope.row.id)"
@@ -274,7 +260,7 @@ function messageTypeTag(type?: number) {
               编辑
             </el-button>
             <el-button
-              v-hasPermi="['gamer:order-conversation-message:delete']"
+              v-hasPermi="['gamer:acc-order-conversation-message:delete']"
               link
               type="danger"
               @click="handleDelete(scope.row.id)"
@@ -297,8 +283,8 @@ function messageTypeTag(type?: number) {
     </ContentWrap>
 
     <!-- 表单弹窗：添加/修改 -->
-    <!-- <AccOrderConversationMessageForm ref="formRef" @success="getList" /> -->
-  </contentwrap>
+    <AccOrderConversationMessageForm v-if="!props.embed" ref="formRef" @success="getList" />
+  </div>
 </template>
 
     <style scoped>

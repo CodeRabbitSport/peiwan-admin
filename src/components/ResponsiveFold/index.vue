@@ -14,7 +14,8 @@ const props = withDefaults(defineProps<{
 })
 
 const rootRef = ref<HTMLElement | null>(null)
-const expanded = ref(false)
+const phone = ref(isPhone())
+const expanded = ref(phone.value)
 const firstRowIdxSet = ref<Set<number>>(new Set())
 const hasOverflow = ref(false)
 const hasOverflowOnce = ref(false)
@@ -61,12 +62,15 @@ function applyVisibility() {
   const items = Array.from(root.querySelectorAll<HTMLElement>(props.itemSelector))
   items.forEach((el, idx) => {
     const inFirst = firstRowIdxSet.value.has(idx)
-    const show = expanded.value || !isPhone() || inFirst
+    const show = expanded.value || !phone.value || inFirst
     el.style.display = show ? '' : 'none'
   })
 }
 
 function handleResize() {
+  const nextPhone = isPhone()
+  if (nextPhone && !phone.value) expanded.value = true
+  phone.value = nextPhone
   scheduleMeasure()
 }
 
@@ -93,7 +97,7 @@ watch(() => expanded.value, () => applyVisibility())
 <template>
   <div ref="rootRef" class="rf-root">
     <slot />
-    <el-form-item v-if="isPhone() && hasOverflow" data-rf-toggle>
+    <el-form-item v-if="phone && hasOverflow" data-rf-toggle>
       <el-button link type="primary" @click="expanded = !expanded">
         {{ expanded ? props.collapseText : props.expandText }}
       </el-button>

@@ -127,12 +127,23 @@ function statusTags(row: OrderRecord): TableStatusTag[] {
       </div>
       <div class="caption-right">
         <slot name="toolbar" />
-        <el-radio-group v-model="viewMode" size="small" aria-label="订单视图切换">
+        <el-radio-group
+          v-model="viewMode"
+          class="view-mode-switch"
+          size="small"
+          aria-label="订单视图切换"
+        >
           <el-radio-button value="table">
-            <Icon icon="ep:grid" class="mr-1" />表格视图
+            <span class="view-mode-option">
+              <Icon icon="ep:grid" />
+              <span>表格视图</span>
+            </span>
           </el-radio-button>
           <el-radio-button value="card">
-            <Icon icon="ep:postcard" class="mr-1" />工单卡片
+            <span class="view-mode-option">
+              <Icon icon="ep:postcard" />
+              <span>工单卡片</span>
+            </span>
           </el-radio-button>
         </el-radio-group>
       </div>
@@ -627,6 +638,21 @@ function statusTags(row: OrderRecord): TableStatusTag[] {
   font-size: 15px;
   font-weight: 600;
   color: var(--el-text-color-primary);
+}
+.view-mode-switch :deep(.el-radio-button__inner) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  line-height: 20px;
+}
+.view-mode-option {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
+}
+.view-mode-option :deep(.el-icon) {
+  flex-shrink: 0;
 }
 .id-badge {
   font-size: 12px;

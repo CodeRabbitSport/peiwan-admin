@@ -26,9 +26,8 @@ const getList = async () => {
 
 // 获得未读消息数
 const getUnreadCount = async () => {
-  NotifyMessageApi.getUnreadNotifyMessageCount().then((data) => {
-    unreadCount.value = data
-  })
+  const data = await NotifyMessageApi.getUnreadNotifyMessageCount()
+  unreadCount.value = data
 }
 
 // 跳转我的站内信

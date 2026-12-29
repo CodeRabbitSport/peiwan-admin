@@ -210,7 +210,7 @@ onMounted(() => {
       <el-table-column label="操作" align="center" min-width="120px">
         <template #default="scope">
           <el-button
-            v-hasPermi="['gamer:order-conversation:update']"
+            v-hasPermi="['gamer:acc-order-conversation:update']"
             link
             type="primary"
             @click="openRecordDialog(scope.row)"

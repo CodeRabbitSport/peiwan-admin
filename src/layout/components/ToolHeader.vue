@@ -7,8 +7,11 @@ import { useEmitt } from '@/hooks/web/useEmitt'
 import { Breadcrumb } from '@/layout/components/Breadcrumb'
 import { Collapse } from '@/layout/components/Collapse'
 import { Message } from '@/layout/components/Message'
+import TenantVisit from '@/layout/components/TenantVisit/index.vue'
 import { UserInfo } from '@/layout/components/UserInfo'
 import { useAppStore } from '@/store/modules/app'
+import { usePermissionStore } from '@/store/modules/permission'
+import { checkPermi } from '@/utils/permission'
 
 const { getPrefixCls, variables } = useDesign()
 
@@ -22,6 +25,12 @@ export default defineComponent({
     const hamburger = computed(() => appStore.getHamburger)
     const layout = computed(() => appStore.getLayout)
     const message = computed(() => appStore.getMessage)
+    const permissionStore = usePermissionStore()
+    const hasTenantVisitPermission = computed(
+      () => permissionStore.getPerspective === 'hq'
+        && import.meta.env.VITE_APP_TENANT_ENABLE === 'true'
+        && checkPermi(['system:tenant:visit']),
+    )
 
     const orderSoundEnabled = ref(true)
     const { emitter } = useEmitt()
@@ -67,6 +76,7 @@ export default defineComponent({
               inactiveText="静"
             />
           </ElTooltip>
+          {hasTenantVisitPermission.value ? <TenantVisit /> : undefined}
           {message.value
             ? (
                 <Message class="custom-hover" color="var(--top-header-text-color)"></Message>

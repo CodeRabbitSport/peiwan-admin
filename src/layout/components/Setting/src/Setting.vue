@@ -132,7 +132,7 @@ function clear() {
     <Icon color="#fff" icon="ep:setting" />
   </div>
 
-  <ElDrawer v-model="drawer" :z-index="4000" direction="rtl" size="350px">
+  <ElDrawer v-model="drawer" direction="rtl" size="350px">
     <template #header>
       <span class="text-[16px] font-bold">{{ t('setting.projectSetting') }}</span>
     </template>
@@ -185,5 +185,12 @@ $prefix-cls: #{$namespace}-setting;
   border-radius: 6px 0 0 6px;
 
   /* 修正没有z-index会被表格层覆盖,值不要超过4000 */
+}
+
+@media (max-width: 768px) {
+  .#{$prefix-cls} {
+    top: auto;
+    bottom: 12px;
+  }
 }
 </style>

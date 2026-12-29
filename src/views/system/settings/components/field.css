@@ -43,3 +43,23 @@
 .setting-field__unit {
   color: var(--el-text-color-secondary);
 }
+
+@media (max-width: 768px) {
+  .setting-field {
+    flex-wrap: wrap;
+    gap: 12px;
+  }
+  .setting-field__label {
+    flex-basis: 180px;
+  }
+  .setting-field__control {
+    justify-content: flex-start;
+    max-width: 100%;
+  }
+  .setting-field__control > * {
+    max-width: 100%;
+  }
+  .setting-field--block .setting-field__label {
+    flex-basis: auto;
+  }
+}

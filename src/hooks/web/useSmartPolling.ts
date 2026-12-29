@@ -7,8 +7,10 @@ export interface SmartPollingOptions {
   fullFallbackMs?: number
   /** 连续失败后的最大退避间隔（毫秒，默认 intervalMs * 4） */
   maxBackoffMs?: number
-  /** 可选：轻量版本摘要探测（返回字符串；若抛出异常则降级直接执行 task） */
+  /** 可选：轻量版本摘要探测（返回字符串；若端点不存在则降级直接执行 task） */
   fetchDigest?: () => Promise<string | null | undefined>
+  /** 可选：自定义摘要探测报错时是否降级执行 task（默认仅 404/405/501 降级） */
+  shouldFallbackOnDigestError?: (error: unknown) => boolean
   /** 实际拉取任务；传入本次单调递增序号与过期检查函数 */
   task: (ctx: { seq: number; isStale: () => boolean }) => Promise<void> | void
   /** 可选：动态判断是否允许本轮执行（返回 false 则跳过但保持调度） */
@@ -54,6 +56,17 @@ export interface SmartPollingController {
  * 4. 摘要一致且未超 fullFallbackMs 时跳过重查询；摘要探测失败时自动降级全量刷新。
  * 5. 错误指数退避严格受 [intervalMs, maxBackoffMs] 约束，成功后立即复位。
  */
+function isDigestEndpointUnavailable(error: unknown): boolean {
+  if (!error || typeof error !== 'object') return false
+  const maybe = error as { response?: { status?: number }, status?: number, code?: number | string }
+  const httpStatus = maybe.response?.status ?? maybe.status
+  if (httpStatus === 404 || httpStatus === 405 || httpStatus === 501) {
+    return true
+  }
+  const bizCode = typeof maybe.code === 'number' ? maybe.code : Number(maybe.code)
+  return (httpStatus === undefined || httpStatus === 200) && (bizCode === 404 || bizCode === 405 || bizCode === 501)
+}
+
 export function createSmartPoller(options: SmartPollingOptions): SmartPollingController {
   const intervalMs = Math.max(200, options.intervalMs)
   const fullFallbackMs = options.fullFallbackMs ?? 60_000
@@ -132,7 +145,13 @@ export function createSmartPoller(options: SmartPollingOptions): SmartPollingCon
           }
           lastDigest = digest ?? null
           needFull = true
-        } catch {
+        } catch (error) {
+          const shouldFallback = options.shouldFallbackOnDigestError
+            ? options.shouldFallbackOnDigestError(error)
+            : isDigestEndpointUnavailable(error)
+          if (!shouldFallback) {
+            throw error
+          }
           // 探测端点不可用或旧后端未升级时，透明降级为常规刷新
           lastDigest = null
           needFull = true

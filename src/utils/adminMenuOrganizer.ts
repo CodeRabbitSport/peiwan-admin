@@ -122,7 +122,10 @@ function hideLegacyTree(
   })
 }
 
-function buildTenantGroups(hasComp: (key: string) => boolean): AppCustomRouteRecordRaw[] {
+function buildTenantGroups(
+  hasComp: (key: string) => boolean,
+  hasAuthorizedComp: (key: string) => boolean,
+): AppCustomRouteRecordRaw[] {
   const groups: AppCustomRouteRecordRaw[] = []
 
   // 1. 工作台
@@ -385,11 +388,26 @@ function buildTenantGroups(hasComp: (key: string) => boolean): AppCustomRouteRec
 
   const communityTabs = [
     ['moment', 'gamer/usermoment/index'],
+    ['momentcontent', 'gamer/usermomentcontent/index'],
+    ['momentcomment', 'gamer/usermomentcomment/index'],
+    ['momentlike', 'gamer/usermomentlike/index'],
+    ['momentvote', 'gamer/usermomentvote/index'],
+    ['momentvoteoption', 'gamer/usermomentvoteoption/index'],
+    ['momentvoterecord', 'gamer/usermomentvoterecord/index'],
+    ['momentredpacket', 'gamer/usermomentredpacket/index'],
+    ['momentredpacketrecord', 'gamer/usermomentredpacketrecord/index'],
     ['article', 'gamer/article/index'],
     ['articlecategory', 'gamer/articlecategory/index'],
+    ['userfollow', 'gamer/userfollow/index'],
     ['conversation', 'gamer/conversation/index'],
+    ['conversationmessage', 'gamer/conversationmessage/index'],
+    ['orderconversation', 'gamer/orderconversation/index'],
+    ['orderconversationmessage', 'gamer/orderconversationmessage/index'],
+    ['accorderconversation', 'gamer/accorderconversation/index'],
+    ['accorderconversationmessage', 'gamer/accorderconversationmessage/index'],
   ]
-    .filter(([, comp]) => hasComp(comp))
+    // 隐藏菜单仍是已授权路由，社区子表也需要在聚合 Tab 中可达。
+    .filter(([, comp]) => hasAuthorizedComp(comp))
     .map(([tab]) => tab)
   if (communityTabs.length > 0) {
     growthChildren.push(
@@ -422,6 +440,37 @@ function buildTenantGroups(hasComp: (key: string) => boolean): AppCustomRouteRec
         name: '设置中心',
         componentName: 'SettingsCenter',
         component: 'system/settings/index?cat=overview',
+      }),
+    )
+  }
+  const channelTabs = [
+    ['payApp', 'pay/app/index'],
+    ['payOrder', 'pay/order/index'],
+    ['payRefund', 'pay/refund/index'],
+    ['payTransfer', 'pay/transfer/index'],
+    ['payNotify', 'pay/notify/index'],
+    ['payWallet', 'pay/wallet/balance/index'],
+    ['payTransaction', 'pay/wallet/transaction/WalletTransactionList'],
+    ['payRechargePkg', 'pay/wallet/rechargePackage/index'],
+    ['smsChannel', 'system/sms/channel/index'],
+    ['smsTemplate', 'system/sms/template/index'],
+    ['smsLog', 'system/sms/log/index'],
+    ['mailAccount', 'system/mail/account/index'],
+    ['mailTemplate', 'system/mail/template/index'],
+    ['oauth2Client', 'system/oauth2/client/index'],
+    ['oauth2Token', 'system/oauth2/token/index'],
+    ['socialClient', 'system/social/client/index'],
+    ['fileConfig', 'infra/fileConfig/index'],
+  ]
+    .filter(([, comp]) => hasComp(comp))
+    .map(([tab]) => tab)
+  if (channelTabs.length > 0) {
+    systemChildren.push(
+      createPageRoute({
+        path: 'channels',
+        name: '支付与第三方通道',
+        componentName: 'HqPaymentChannels',
+        component: `system/hq/PaymentChannels?tabs=${channelTabs.join(',')}`,
       }),
     )
   }
@@ -533,37 +582,6 @@ function buildHqGroups(hasComp: (key: string) => boolean): AppCustomRouteRecordR
     )
   }
 
-  const channelTabs = [
-    ['payApp', 'pay/app/index'],
-    ['payOrder', 'pay/order/index'],
-    ['payRefund', 'pay/refund/index'],
-    ['payTransfer', 'pay/transfer/index'],
-    ['payNotify', 'pay/notify/index'],
-    ['payWallet', 'pay/wallet/balance/index'],
-    ['payTransaction', 'pay/wallet/transaction/WalletTransactionList'],
-    ['payRechargePkg', 'pay/wallet/rechargePackage/index'],
-    ['smsChannel', 'system/sms/channel/index'],
-    ['smsTemplate', 'system/sms/template/index'],
-    ['smsLog', 'system/sms/log/index'],
-    ['mailAccount', 'system/mail/account/index'],
-    ['mailTemplate', 'system/mail/template/index'],
-    ['oauth2Client', 'system/oauth2/client/index'],
-    ['oauth2Token', 'system/oauth2/token/index'],
-    ['socialClient', 'system/social/client/index'],
-    ['fileConfig', 'infra/fileConfig/index'],
-  ]
-    .filter(([, comp]) => hasComp(comp))
-    .map(([tab]) => tab)
-  if (channelTabs.length > 0) {
-    hqSystemChildren.push(
-      createPageRoute({
-        path: 'channels',
-        name: '支付与第三方通道',
-        componentName: 'HqPaymentChannels',
-        component: `system/hq/PaymentChannels?tabs=${channelTabs.join(',')}`,
-      }),
-    )
-  }
   if (hqSystemChildren.length > 0) {
     groups.push(
       createDirectoryRoute({
@@ -624,14 +642,18 @@ export function organizeAdminRoutes(
   options: OrganizeOptions = { perspective: 'tenant' },
 ): AppCustomRouteRecordRaw[] {
   const leaves = collectLeafRoutes(routes)
+  const authorizedComponents = new Set(leaves.map(leaf => leaf.componentKey).filter(Boolean))
   const visibleComponents = new Set(
     leaves
       .filter(leaf => leaf.route.visible !== false && Boolean(leaf.componentKey))
       .map(leaf => leaf.componentKey),
   )
   const hasComp = (key: string) => visibleComponents.has(key)
+  const hasAuthorizedComp = (key: string) => authorizedComponents.has(key)
 
-  const organized = options.perspective === 'hq' ? buildHqGroups(hasComp) : buildTenantGroups(hasComp)
+  const organized = options.perspective === 'hq'
+    ? buildHqGroups(hasComp)
+    : buildTenantGroups(hasComp, hasAuthorizedComp)
 
   const claimedNames = new Set<string>()
   for (const group of organized) {

@@ -290,13 +290,13 @@ function resetForm() {
           <div
             v-for="(item, index) in gameCardFields"
             :key="index"
-            class="mb-2 w-[500px]"
+            class="mb-2 w-full sm:w-[500px]"
           >
-            <el-row :gutter="10" align="middle">
-              <el-col :span="4">
+            <el-row :gutter="10" align="middle" class="game-card-row">
+              <el-col :xs="24" :sm="4">
                 输入框名称
               </el-col>
-              <el-col :span="10">
+              <el-col :xs="24" :sm="10">
                 <el-input
                   v-model="item.value"
                   label="输入框名称"
@@ -304,7 +304,7 @@ function resetForm() {
                   @input="updateGameCardData"
                 />
               </el-col>
-              <el-col :span="6">
+              <el-col :xs="20" :sm="6">
                 <div class="flex items-center gap-2">
                   <span class="whitespace-nowrap text-sm">是否必填</span>
                   <el-switch
@@ -313,7 +313,7 @@ function resetForm() {
                   />
                 </div>
               </el-col>
-              <el-col :span="1">
+              <el-col :xs="4" :sm="1">
                 <el-button
                   type="danger"
                   :icon="ElIconDelete"
@@ -328,7 +328,7 @@ function resetForm() {
             type="primary"
             :icon="ElIconPlus"
             size="small"
-            class="mt-2 !w-[400px]"
+            class="mt-2 !w-full sm:!w-[400px]"
             @click="addGameCardField"
           >
             添加字段
@@ -379,7 +379,7 @@ function resetForm() {
             type="primary"
             :icon="ElIconPlus"
             size="small"
-            class="mt-2 !w-[400px]"
+            class="mt-2 !w-full sm:!w-[400px]"
             @click="addOrderReceivingRegionField"
           >
             添加大区
@@ -445,6 +445,13 @@ function resetForm() {
 
   .el-button {
     width: 100%;
+  }
+}
+
+@media (max-width: 768px) {
+  .game-card-row {
+    margin-right: 0 !important;
+    margin-left: 0 !important;
   }
 }
 </style>

@@ -42,7 +42,10 @@ export const useRenderLayout = () => {
         <div
           class={[
             'absolute top-0 left-0 h-full layout-border__right',
-            { '!fixed z-3000': mobile.value }
+            {
+              '!fixed z-100': mobile.value,
+              '!hidden': mobile.value && collapse.value,
+            },
           ]}
         >
           {logo.value ? (

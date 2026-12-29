@@ -147,13 +147,6 @@ onMounted(() => {
 
 <template>
   <ContentWrap>
-    <el-alert
-      title="所有用户的实名记录统一展示。打手沿用原人工审核，小程序下单认证当前采用姓名、身份证格式校验。"
-      type="info"
-      :closable="false"
-      show-icon
-      class="mb-4"
-    />
     <!-- 搜索工作栏 -->
     <el-form
       ref="queryFormRef"

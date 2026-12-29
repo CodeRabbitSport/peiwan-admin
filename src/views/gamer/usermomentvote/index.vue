@@ -5,13 +5,17 @@ import download from '@/utils/download'
 import { dateFormatter } from '@/utils/formatTime'
 import { isEmpty } from '@/utils/is'
 
+import { useCommunityReferences } from '../community/useCommunityReferences'
+import UserMomentDetailDrawer from '../usermoment/UserMomentDetailDrawer.vue'
 import UserMomentVoteForm from './UserMomentVoteForm.vue'
 
 /** 用户投票 列表 */
 defineOptions({ name: 'UserMomentVote' })
 
 // 接收来自父层弹窗传入的动态ID（可选）
-const props = defineProps<{ momentId?: number }>()
+const props = defineProps<{ momentId?: number, embedded?: boolean }>()
+const momentDrawerRef = ref<InstanceType<typeof UserMomentDetailDrawer>>()
+const { loadReferences, getMomentTitle } = useCommunityReferences()
 
 const message = useMessage() // 消息弹窗
 const { t } = useI18n() // 国际化
@@ -19,10 +23,11 @@ const { t } = useI18n() // 国际化
 const loading = ref(true) // 列表的加载中
 const list = ref<UserMomentVote[]>([]) // 列表的数据
 const total = ref(0) // 列表的总页数
+const checkedIds = ref<number[]>([])
 const queryParams = reactive({
   pageNo: 1,
   pageSize: 10,
-  momentId: undefined,
+  momentId: props.momentId,
   question: undefined,
   multiple: undefined,
   deadline: [],
@@ -35,7 +40,9 @@ const exportLoading = ref(false) // 导出的加载中
 async function getList() {
   loading.value = true
   try {
+    if (props.momentId) queryParams.momentId = props.momentId
     const data = await UserMomentVoteApi.getUserMomentVotePage(queryParams)
+    if (!props.momentId) await loadReferences([], data.list.map((row: UserMomentVote) => row.momentId))
     list.value = data.list
     total.value = data.total
   }
@@ -53,6 +60,7 @@ function handleQuery() {
 /** 重置按钮操作 */
 function resetQuery() {
   queryFormRef.value.resetFields()
+  queryParams.momentId = props.momentId
   handleQuery()
 }
 
@@ -60,34 +68,15 @@ function resetQuery() {
 watch(
   () => props.momentId,
   (val) => {
-    if (val !== undefined && val !== null) {
-      queryParams.momentId = val as any
-      handleQuery()
-    }
+    queryParams.momentId = val
+    handleQuery()
   },
-  { immediate: true },
 )
 
 /** 添加/修改操作 */
 const formRef = ref()
 function openForm(type: string, id?: number) {
   formRef.value.open(type, id)
-}
-
-/** 删除按钮操作 */
-const currentRow = ref<Record<string, any>>({})
-async function handleDelete(id: number) {
-  try {
-    // 删除的二次确认
-    await message.delConfirm()
-    // 发起删除
-    await UserMomentVoteApi.deleteUserMomentVote(id)
-    message.success(t('common.delSuccess'))
-    currentRow.value = {}
-    // 刷新列表
-    await getList()
-  }
-  catch {}
 }
 
 /** 批量删除用户投票 */
@@ -103,7 +92,6 @@ async function handleDeleteBatch() {
   catch {}
 }
 
-const checkedIds = ref<number[]>([])
 function handleRowCheckboxChange(records: UserMomentVote[]) {
   checkedIds.value = records.map(item => item.id)
 }
@@ -136,12 +124,12 @@ onMounted(() => {
     <!-- 搜索工作栏 -->
     <el-form
       ref="queryFormRef"
-      class="-mb-[15px]"
+      class="community-search"
       :model="queryParams"
       :inline="true"
-      label-width="68px"
+      label-width="auto"
     >
-      <el-form-item label="动态ID" prop="momentId">
+      <el-form-item v-if="!props.momentId" label="动态ID" prop="momentId">
         <el-input
           v-model="queryParams.momentId"
           placeholder="请输入动态ID"
@@ -192,7 +180,7 @@ onMounted(() => {
           class="!w-[220px]"
         />
       </el-form-item>
-      <el-form-item>
+      <el-form-item class="filter-actions">
         <el-button @click="handleQuery">
           <Icon icon="ep:search" class="mr-[5px]" /> 搜索
         </el-button>
@@ -240,9 +228,16 @@ onMounted(() => {
       @selection-change="handleRowCheckboxChange"
     >
       <el-table-column type="selection" width="55" />
-      <el-table-column label="主键ID" align="center" prop="id" />
-      <el-table-column label="动态ID" align="center" prop="momentId" />
-      <el-table-column label="投票问题" align="center" prop="question" />
+      <el-table-column label="记录ID" align="center" prop="id" width="90" />
+      <el-table-column v-if="!props.momentId" label="动态" min-width="240">
+        <template #default="{ row }">
+          <el-button v-if="row.momentId" link type="primary" class="reference-link" @click="momentDrawerRef?.open(row.momentId)">
+            {{ getMomentTitle(row.momentId) }}
+          </el-button>
+          <span v-else>—</span>
+        </template>
+      </el-table-column>
+      <el-table-column label="投票问题" prop="question" min-width="240" />
       <el-table-column label="是否多选" align="center" prop="multiple">
         <template #default="scope">
           <el-tag
@@ -298,4 +293,7 @@ onMounted(() => {
 
   <!-- 表单弹窗：添加/修改 -->
   <UserMomentVoteForm ref="formRef" @success="getList" />
+  <UserMomentDetailDrawer v-if="!props.embedded" ref="momentDrawerRef" />
 </template>
+
+<style scoped src="../community/community.css"></style>
