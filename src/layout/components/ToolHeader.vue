@@ -27,7 +27,7 @@ export default defineComponent({
     const message = computed(() => appStore.getMessage)
     const permissionStore = usePermissionStore()
     const hasTenantVisitPermission = computed(
-      () => permissionStore.getPerspective === 'hq'
+      () => permissionStore.getIsHqAccount
         && import.meta.env.VITE_APP_TENANT_ENABLE === 'true'
         && checkPermi(['system:tenant:visit']),
     )

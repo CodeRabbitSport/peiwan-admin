@@ -92,7 +92,6 @@ export default defineComponent({
           }
           collapseTransition={false}
           uniqueOpened={unref(layout) === 'top' ? false : unref(uniqueOpened)}
-          backgroundColor="var(--left-menu-bg-color)"
           textColor="var(--left-menu-text-color)"
           activeTextColor="var(--left-menu-text-active-color)"
           popperClass={[
@@ -150,6 +149,8 @@ $prefix-cls: #{$namespace}-menu;
 .#{$prefix-cls} {
   --menu-accent-color: var(--el-color-primary);
   --menu-active-bg: var(--left-menu-bg-active-color);
+  --el-menu-bg-color: var(--left-menu-bg-color);
+  --el-menu-hover-bg-color: var(--left-menu-hover-bg-color);
 
   position: relative;
   transition: width var(--transition-time-02);
@@ -237,9 +238,9 @@ $prefix-cls: #{$namespace}-menu;
               bottom: 7px;
               left: -11.5px;
               width: 2.5px;
-              content: '';
               background-color: var(--menu-accent-color);
               border-radius: 2px;
+              content: '';
             }
           }
         }
@@ -254,6 +255,11 @@ $prefix-cls: #{$namespace}-menu;
         line-height: 38px;
         border-radius: 8px;
 
+        &:hover {
+          color: var(--el-text-color-primary) !important;
+          background-color: var(--left-menu-hover-bg-color) !important;
+        }
+
         &.is-active {
           font-weight: 600;
           color: var(--menu-accent-color) !important;
@@ -267,8 +273,18 @@ $prefix-cls: #{$namespace}-menu;
   :deep(.#{$elNamespace}-menu--collapse) {
     width: var(--left-menu-min-width);
 
+    .#{$elNamespace}-sub-menu__title,
+    .#{$elNamespace}-menu-item {
+      &:hover {
+        color: var(--el-text-color-primary) !important;
+        background-color: var(--left-menu-hover-bg-color) !important;
+      }
+    }
+
     & > .is-active,
-    & > .is-active > .#{$elNamespace}-sub-menu__title {
+    & > .is-active:hover,
+    & > .is-active > .#{$elNamespace}-sub-menu__title,
+    & > .is-active > .#{$elNamespace}-sub-menu__title:hover {
       position: relative;
       color: var(--menu-accent-color) !important;
       background-color: var(--menu-active-bg) !important;
@@ -319,6 +335,9 @@ $prefix-cls: #{$namespace}-menu-popper;
 
 .#{$prefix-cls}--vertical,
 .#{$prefix-cls}--horizontal {
+  --el-menu-bg-color: var(--left-menu-bg-color);
+  --el-menu-hover-bg-color: var(--left-menu-hover-bg-color);
+
   .el-sub-menu__title,
   .el-menu-item {
     &:not(.is-disabled):hover {

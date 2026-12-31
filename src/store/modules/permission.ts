@@ -6,7 +6,7 @@ import remainingRouter from '@/router/modules/remaining'
 import { store } from '@/store'
 import type { AdminPerspective } from '@/utils/adminMenuOrganizer'
 import { organizeAdminRoutes } from '@/utils/adminMenuOrganizer'
-import { getTenantId } from '@/utils/auth'
+import { getTenantId, getVisitTenantId } from '@/utils/auth'
 import { flatMultiLevelRoutes, generateRoute, Layout } from '@/utils/routerHelper'
 
 const { wsCache } = useCache()
@@ -96,6 +96,7 @@ export interface PermissionState {
   addRouters: AppRouteRecordRaw[]
   menuTabRouters: AppRouteRecordRaw[]
   perspective: AdminPerspective
+  isHqAccount: boolean
 }
 
 export const usePermissionStore = defineStore('permission', {
@@ -104,6 +105,7 @@ export const usePermissionStore = defineStore('permission', {
     addRouters: [],
     menuTabRouters: [],
     perspective: 'tenant',
+    isHqAccount: false,
   }),
   getters: {
     getRouters(): AppRouteRecordRaw[] {
@@ -118,12 +120,18 @@ export const usePermissionStore = defineStore('permission', {
     getPerspective(): AdminPerspective {
       return this.perspective
     },
+    getIsHqAccount(): boolean {
+      return this.isHqAccount
+    },
   },
   actions: {
     generateRoutes() {
       const account = wsCache.get(CACHE_KEY.USER)
       const tenantId = account?.user?.tenantId ?? account?.tenantId ?? getTenantId()
-      this.perspective = Number(tenantId) === 1 ? 'hq' : 'tenant'
+      this.isHqAccount = Number(tenantId) === 1
+      const visitTenantId = Number(getVisitTenantId())
+      const isVisitingTenant = this.isHqAccount && visitTenantId > 0 && visitTenantId !== 1
+      this.perspective = this.isHqAccount && !isVisitingTenant ? 'hq' : 'tenant'
 
       const routes = filterRemovedModuleRoutes(wsCache.get(CACHE_KEY.ROLE_ROUTERS) || [])
       const routerMap = generateRoute(organizeAdminRoutes(routes, { perspective: this.perspective }))
